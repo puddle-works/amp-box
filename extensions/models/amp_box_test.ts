@@ -134,8 +134,8 @@ function real(b: FakeBox): Record<string, unknown> {
     schedule: b.schedule ?? null,
     stopped: b.stopped ?? null,
     runnerID: "box-01d6dac8-33c7-4296-9403-713a355b9b8d",
-    workingDirectory: "/home/user/workspace",
-    environmentFile: "/home/user/.config/amp/SECRET.env",
+    workingDirectory: "~/workspace",
+    environmentFile: "~/.config/amp/SECRET.env",
     url: `https://${b.name}--${b.namespace}.onamp.dev/`,
   };
 }
