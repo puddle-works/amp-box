@@ -1,0 +1,65 @@
+id: 490b28f3-0ead-41b8-ab6c-02f4a1d2c90b
+name: "@puddleworks/amp-box"
+description: "Report my Amp Boxes with their status, deployments, deployed commit and projected 30-day cost, and, only when an input names a box or deployment, deploy to it, restart its services or stop it, then read the result back."
+version: 1
+tags:
+  puddle: "true"
+  maxReruns: "5"
+  maxWallClock: "30m"
+
+inputs:
+  type: object
+  properties:
+    runningOnly:
+      type: boolean
+      description: "List only boxes that are running."
+      default: false
+    logs:
+      type: string
+      description: "A deployment as namespace/box/deployment whose last service log lines to show; empty for none."
+      default: ""
+    logLines:
+      type: integer
+      description: "How many log lines to show for logs or after a restart."
+      default: 15
+    restart:
+      type: string
+      description: "A deployment as namespace/box/deployment whose services to restart, then show its last log lines; empty for none."
+      default: ""
+    stop:
+      type: string
+      description: "A box as namespace/box to stop, then read its status back; empty for none."
+      default: ""
+    deploy:
+      type: string
+      description: "A deployment as namespace/box/deployment to deploy the current commit of checkout to; empty for none."
+      default: ""
+    checkout:
+      type: string
+      description: "Absolute path of the git checkout to deploy from; a deploy without it is refused."
+      default: ""
+  required: []
+
+jobs:
+  - name: main
+    description: "Run amp-box once with the user's inputs."
+    dependsOn: []
+    weight: 0
+    steps:
+      - name: run
+        description: "Each Amp Box with its status (running or stopped), size, schedule, deployments with their deployed commit, and projected 30-day cost worked out from its size, schedule and running state (a stopped box costs $0), and the total; \"You have no Amp Boxes.\" when there are none. When an action input is given, also what that action did and the box or deployment status read back. Log lines are shown in the run log only and never stored."
+        dependsOn: []
+        weight: 0
+        allowFailure: false
+        task:
+          type: model_method
+          modelIdOrName: amp-box-model
+          methodName: run
+          inputs:
+            runningOnly: ${{ inputs.runningOnly }}
+            logs: ${{ inputs.logs }}
+            logLines: ${{ inputs.logLines }}
+            restart: ${{ inputs.restart }}
+            stop: ${{ inputs.stop }}
+            deploy: ${{ inputs.deploy }}
+            checkout: ${{ inputs.checkout }}

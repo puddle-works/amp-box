@@ -1,0 +1,18 @@
+manifestVersion: 1
+name: "@puddleworks/amp-box"
+version: "2026.12.09.1"
+description: "Report my Amp Boxes with their status, deployments, deployed commit and projected 30-day cost, and, only when an input names a box or deployment, deploy to it, restart its services or stop it, then read the result back."
+repository: "https://github.com/puddle-works/amp-box"
+license: MIT
+visibility: private
+labels:
+  - puddlerouter-recipe
+additionalFiles:
+  - README.md
+  - LICENSE
+  - amp-box.app-definition.json
+models:
+  - amp_box.ts
+workflows:
+  - workflow-amp-box.yaml
+  - workflow-amp-box-recipe.yaml

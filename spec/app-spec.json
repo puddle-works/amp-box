@@ -1,0 +1,93 @@
+{
+  "apiVersion": "puddleworks.dev/app-spec/v1",
+  "kind": "AppSpec",
+  "name": "amp-box",
+  "title": "Amp Box management and cost",
+  "specification": {
+    "purpose": "Report my Amp Boxes with their status, deployments, deployed commit and projected 30-day cost, and, only when an input names a box or deployment, deploy to it, restart its services or stop it, then read the result back.",
+    "inputs": [
+      {
+        "name": "runningOnly",
+        "type": "boolean",
+        "description": "List only boxes that are running.",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "logs",
+        "type": "string",
+        "description": "A deployment as namespace/box/deployment whose last service log lines to show; empty for none.",
+        "required": false,
+        "default": ""
+      },
+      {
+        "name": "logLines",
+        "type": "integer",
+        "description": "How many log lines to show for logs or after a restart.",
+        "required": false,
+        "default": 15
+      },
+      {
+        "name": "restart",
+        "type": "string",
+        "description": "A deployment as namespace/box/deployment whose services to restart, then show its last log lines; empty for none.",
+        "required": false,
+        "default": ""
+      },
+      {
+        "name": "stop",
+        "type": "string",
+        "description": "A box as namespace/box to stop, then read its status back; empty for none.",
+        "required": false,
+        "default": ""
+      },
+      {
+        "name": "deploy",
+        "type": "string",
+        "description": "A deployment as namespace/box/deployment to deploy the current commit of checkout to; empty for none.",
+        "required": false,
+        "default": ""
+      },
+      {
+        "name": "checkout",
+        "type": "string",
+        "description": "Absolute path of the git checkout to deploy from; a deploy without it is refused.",
+        "required": false,
+        "default": ""
+      }
+    ],
+    "output": "Each Amp Box with its status (running or stopped), size, schedule, deployments with their deployed commit, and projected 30-day cost worked out from its size, schedule and running state (a stopped box costs $0), and the total; \"You have no Amp Boxes.\" when there are none. When an action input is given, also what that action did and the box or deployment status read back. Log lines are shown in the run log only and never stored.",
+    "outOfScope": [
+      "Creating, deleting or resizing boxes",
+      "Changing a box's daily run schedule or custom domains",
+      "Managing deployment secrets",
+      "Bulk-archiving Amp threads (#121)"
+    ],
+    "settings": [],
+    "recipe": {
+      "examples": [
+        {
+          "phrase": "list my amp boxes with cost",
+          "answer": "Each Amp Box with its status, deployments, deployed commit and projected monthly cost, and the total."
+        },
+        {
+          "phrase": "which amp boxes are running",
+          "answer": "Each running Amp Box with its deployments and projected monthly cost."
+        }
+      ],
+      "pieces": [],
+      "whenEmpty": "You have no Amp Boxes."
+    },
+    "recordedBy": "Mark Ellens",
+    "recordedAt": "2026-11-30T17:55:55.396Z"
+  },
+  "delivery": {
+    "method": "packaged_script"
+  },
+  "source": {
+    "url": "http://127.0.0.1:3002/requests/e9fb104c-b762-4ec5-acd0-8cc9d5c59c49",
+    "version": 1,
+    "specHash": "3dad98d72cdb155ebc6655586fb8e381bbff19ca74b673c74fcbdbc2cfb00ce7"
+  },
+  "reusabilityNote": "Works for any Amp user whose amp CLI is signed in, for every personal and workspace box they can see."
+}

@@ -77,3 +77,103 @@ It holds one puddle: one extension with one bounded purpose.
 
 [adr]: https://github.com/puddle-works/puddleworks-apps/blob/main/docs/adr/ADR-004-one-repo-per-puddle.md
 [ui]: https://github.com/puddle-works/puddleworks-capture/blob/main/docs/adr/ADR-006-preact-on-the-server.md
+
+<!-- BEGIN puddleworks-factory app section -->
+# amp-box
+
+Amp Box management and cost. Built by puddleworks-factory from the app spec `amp-box`;
+the specification below was agreed before it was handed over.
+
+Spec: [where it was agreed](http://127.0.0.1:3002/requests/e9fb104c-b762-4ec5-acd0-8cc9d5c59c49), version 1, hash `3dad98d72cdb155ebc6655586fb8e381bbff19ca74b673c74fcbdbc2cfb00ce7`.
+
+## Bounded purpose
+
+Report my Amp Boxes with their status, deployments, deployed commit and projected 30-day cost, and, only when an input names a box or deployment, deploy to it, restart its services or stop it, then read the result back.
+
+## Inputs (the run form)
+
+- `runningOnly` (boolean, `false`) — List only boxes that are running.
+- `logs` (string, empty) — A deployment as namespace/box/deployment whose last service log lines to show; empty for none.
+- `logLines` (integer, `15`) — How many log lines to show for logs or after a restart.
+- `restart` (string, empty) — A deployment as namespace/box/deployment whose services to restart, then show its last log lines; empty for none.
+- `stop` (string, empty) — A box as namespace/box to stop, then read its status back; empty for none.
+- `deploy` (string, empty) — A deployment as namespace/box/deployment to deploy the current commit of checkout to; empty for none.
+- `checkout` (string, empty) — Absolute path of the git checkout to deploy from; a deploy without it is refused.
+
+## Settings (set once per model instance)
+
+None.
+
+## Output
+
+Each Amp Box with its status (running or stopped), size, schedule, deployments with their deployed commit, and projected 30-day cost worked out from its size, schedule and running state (a stopped box costs $0), and the total; "You have no Amp Boxes." when there are none. When an action input is given, also what that action did and the box or deployment status read back. Log lines are shown in the run log only and never stored.
+
+## Out of scope
+
+- Creating, deleting or resizing boxes
+- Changing a box's daily run schedule or custom domains
+- Managing deployment secrets
+- Bulk-archiving Amp threads (#121)
+
+Anything on this list, or anything beyond the purpose above, needs a new
+spec. Do not add it here, and do not add permissions or secrets the
+settings above do not name.
+
+## Finishing the draft
+
+1. Replace the `run` stub in `extensions/models/amp_box.ts` with the
+   real behaviour. Keep the argument names: the workflow and the run form
+   depend on them.
+2. Give `ResultSchema.items` the shape of the output above, and add tests for
+   the behaviour to `extensions/models/amp_box_test.ts`. Leave the
+   generated tests as they are: they stub `run`, so they keep passing. Tests
+   of the behaviour call `run` directly with working settings.
+3. If the tests need permissions (`--allow-read`, `--allow-net`, …), add the
+   same flags to the "Test it" command in `README.md` and to the test commands
+   in `.github/workflows/ci.yml`, and, if the repo has a `Makefile`, to its
+   `test` target.
+4. `deno check` and `deno test` must pass before review.
+
+A web UI is Preact rendered on the server, written with `h()` in `.ts`,
+because the swamp registry rejects `.tsx`. The Factory's viewer works this
+way.
+
+## Recipe
+
+These phrases were agreed for this app:
+
+- "list my amp boxes with cost": Each Amp Box with its status, deployments, deployed commit and projected monthly cost, and the total.
+- "which amp boxes are running": Each running Amp Box with its deployments and projected monthly cost.
+
+`workflows/workflow-amp-box-recipe.yaml` sends them to `run`. To finish it:
+
+1. In its `puddlerouterRecipe` tag, set `each.line` to one line of the answer,
+   using fields of each item in `items`, like `{title}`, and make
+   `template` read as the answer should.
+2. You may widen `pattern`, but must not drop an example phrase.
+3. Readiness checks each phrase, and the build result reports how each went.
+
+A recipe calls one method, and has 10 s to answer before the router gives up on it.
+
+- If the entry point ends up with several steps, keep one method that does them
+  all by calling the code directly, and point the recipe at it. Never start
+  `swamp` on the same instance from a method: it waits on its own lock until it
+  fails.
+- If that takes too long, or a step belongs to another extension, add a method
+  that answers from the latest stored result (`context.readResource`), starts
+  nothing new, and says so when nothing has run yet. In the recipe workflow, set
+  `methodName`, and `dataName`, `each` and `template` to fit it.
+- If it needs free text, no recipe can call it: delete the file, take it out of
+  the manifest's `workflows:` and remove the manifest's `puddlerouter-recipe` label.
+  Readiness says so, and no example is reported.
+
+If the recipe's method changes nothing at all, add `effects-read` to the
+manifest's labels: the recipe then answers without asking first, and readiness
+runs it to time it. Otherwise readiness doesn't run it, so time it yourself on
+something safe.
+
+Whoever installs it needs the model instance `amp-box-model`.
+A collective other than `@puddleworks` also needs an `allow:` entry in their
+`puddlerouter.yaml`.
+
+<!-- END puddleworks-factory app section -->
