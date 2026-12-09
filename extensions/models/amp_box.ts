@@ -218,7 +218,8 @@ export function readSchedule(
 
 /**
  * Projected US dollars for 30 days: the size's price, its share under a
- * schedule, $0 for a box stopped by hand, and null when it can't be told.
+ * schedule (even while stopped, since the schedule starts it again), $0 for a
+ * box stopped by hand with no schedule, and null when it can't be told.
  */
 export function projectedCost(
   size: string,
@@ -227,8 +228,9 @@ export function projectedCost(
 ): number | null {
   const price = PRICE_PER_30_DAYS[size];
   if (price === undefined) return null;
-  if (stoppedReason !== null && stoppedReason !== "schedule") return 0;
-  if (schedule === null || schedule === undefined) return price;
+  if (schedule === null || schedule === undefined) {
+    return stoppedReason === null ? price : 0;
+  }
   const window = readSchedule(schedule);
   if (!window) return null;
   const hours = ((minutes(window.stop)! - minutes(window.start)! + 1440) % 1440) / 60;
@@ -253,7 +255,7 @@ function toDeployments(raw: unknown): Array<z.infer<typeof DeploymentSchema>> {
 export async function run(
   args: RunArgs,
   _settings: GlobalArgs,
-  amp: Amp = realAmp,
+  amp: Amp = behaviour.amp,
 ): Promise<Box[]> {
   const listed = await callJson(amp, ["boxes", "list"]);
   const boxes = (Array.isArray(listed) ? listed : []) as Raw[];
@@ -360,7 +362,7 @@ async function showLogs(
  */
 export async function act(
   args: RunArgs,
-  amp: Amp = realAmp,
+  amp: Amp = behaviour.amp,
   show: Show = toStderr,
 ): Promise<string[]> {
   const deploy = args.deploy ? deploymentTarget(args.deploy, "deploy") : null;
@@ -382,10 +384,35 @@ export async function act(
   }
   const lines = Math.min(200, Math.max(1, args.logLines));
   const actions: string[] = [];
+  try {
+    await doActions(args, amp, show, actions, { deploy, restart, logs, lines });
+  } catch (e) {
+    const done = actions.length ? ` (done before it: ${actions.join("; ")})` : "";
+    throw new Error(`${(e as Error).message}${done}`);
+  }
+  return actions;
+}
 
+async function doActions(
+  args: RunArgs,
+  amp: Amp,
+  show: Show,
+  actions: string[],
+  { deploy, restart, logs, lines }: {
+    deploy: Target | null;
+    restart: Target | null;
+    logs: Target | null;
+    lines: number;
+  },
+): Promise<void> {
   if (deploy) {
     const before = await findDeployment(amp, deploy);
-    const root = str(before?.root);
+    if (!before) {
+      throw new Error(
+        `There is no deployment ${deploy.deployment} on ${deploy.box}; amp-box deploys only to an existing one`,
+      );
+    }
+    const root = str(before.root);
     await call(amp, [
       "boxes",
       "deploy",
@@ -424,11 +451,10 @@ export async function act(
       `Stopped ${args.stop}: ${(await isStopped(amp, args.stop)) ? "now stopped" : "still running"}`,
     );
   }
-  return actions;
 }
 
 /** What the run method calls. Tests swap `run` here to check the wiring without the real behaviour. */
-export const behaviour = { run, act };
+export const behaviour = { run, act, amp: realAmp };
 
 interface MethodContext {
   globalArgs: GlobalArgs;

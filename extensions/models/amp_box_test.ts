@@ -113,6 +113,33 @@ interface FakeBox {
   deployments?: Array<Record<string, unknown>>;
 }
 
+/** A box as `amp boxes list` and `show` print it, shaped like cosmic-swamp's real JSON. */
+function real(b: FakeBox): Record<string, unknown> {
+  return {
+    id: "01d6dac8-33c7-4296-9403-713a355b9b8d",
+    name: b.name,
+    namespace: b.namespace,
+    ownerUserID: "user_SECRET",
+    ownerWorkspaceID: null,
+    backend: "gce",
+    repositoryURL: null,
+    branch: null,
+    port: 3000,
+    status: "idle",
+    deployedCommitSHA: null,
+    deployedAt: null,
+    error: null,
+    size: b.size,
+    awakeUntil: null,
+    schedule: b.schedule ?? null,
+    stopped: b.stopped ?? null,
+    runnerID: "box-01d6dac8-33c7-4296-9403-713a355b9b8d",
+    workingDirectory: "/home/user/workspace",
+    environmentFile: "/home/user/.config/amp/SECRET.env",
+    url: `https://${b.name}--${b.namespace}.onamp.dev/`,
+  };
+}
+
 /** A fake CLI over some boxes: records every call, and stop really stops. */
 function fakeAmp(boxes: FakeBox[], logText = "LOG-LINE-SECRET\n") {
   const calls: string[][] = [];
@@ -124,19 +151,12 @@ function fakeAmp(boxes: FakeBox[], logText = "LOG-LINE-SECRET\n") {
     const [, cmd, ref] = args;
     if (cmd === "deploy") return ok("deployed");
     if (cmd === "list") {
-      return ok(boxes.map((b) => ({
-        ...b,
-        deployments: undefined,
-        ownerUserID: "user_SECRET",
-        environmentFile: "/home/user/.config/amp/SECRET.env",
-        stopped: b.stopped ?? null,
-        schedule: b.schedule ?? null,
-      })));
+      return ok(boxes.map(real));
     }
     const box = find(ref);
     if (!box) return Promise.resolve({ code: 1, stdout: "", stderr: "no such box\n" });
     if (cmd === "deployments") return ok(box.deployments ?? []);
-    if (cmd === "show") return ok({ ...box, stopped: box.stopped ?? null });
+    if (cmd === "show") return ok(real(box));
     if (cmd === "stop") {
       box.stopped = { reason: "manual", at: "2026-12-09T00:00:00Z" };
       return ok("stopped");
@@ -203,6 +223,10 @@ Deno.test("cost: a schedule's share, a scheduled stop still costs, unknown is le
   const weekdays = { start: "09:00", stop: "18:00", days: ["mon", "tue", "wed", "thu", "fri"], timeZone: "Europe/London" };
   assertEquals(projectedCost("b1.large", weekdays, null)!.toFixed(2), "26.79");
   assertEquals(projectedCost("b1.large", weekdays, "schedule")!.toFixed(2), "26.79");
+  assertEquals(projectedCost("b1.large", weekdays, "manual")!.toFixed(2), "26.79");
+  assertEquals(projectedCost("b1.tiny", { start: "08:00", stop: "20:00", days: "fri-mon" }, null)!.toFixed(2), "5.14");
+  assertEquals(projectedCost("b1.small", { start: "09:00", stop: "09:00" }, null), null);
+  assertEquals(projectedCost("b1.small", null, "manual"), 0);
   assertEquals(projectedCost("b1.small", { on: "22:00", off: "06:00" }, null), 10);
   assertEquals(projectedCost("b1.small", { days: "mon" }, null), null);
   assertEquals(projectedCost("b9.huge", null, null), null);
@@ -210,6 +234,13 @@ Deno.test("cost: a schedule's share, a scheduled stop still costs, unknown is le
   const items = await run(args(), SETTINGS, amp);
   assertEquals(items[1].projectedText, "unknown");
   assertEquals(total(items).totalText, "$30.00 (not counting 1 box of unknown cost)");
+});
+
+Deno.test("running comes from stopped, not from the CLI's status", async () => {
+  // The real stopped cosmic-swamp reports status "idle"; so does a running box.
+  const { amp } = fakeAmp([box(RUNNING), box(STOPPED)]);
+  const items = await run(args(), SETTINGS, amp);
+  assertEquals(items.map((i) => [i.status, i.stoppedReason]), [["running", null], ["stopped", "manual"]]);
 });
 
 Deno.test("AC4: stop stops only that box and reads it back as stopped", async () => {
@@ -280,6 +311,36 @@ Deno.test("deploy runs in the checkout with the deployment's root, and reads it 
   assertEquals(deploy.args, ["boxes", "deploy", "--on", "mellens/cosmic-swamp", "--name", "stock-events", "--root", "receiver"]);
   assertEquals(deploy.cwd, dir);
   assertEquals(actions, ["Deployed abc1234 to mellens/cosmic-swamp/stock-events: ready"]);
+});
+
+Deno.test("deploy to a deployment the box doesn't list never deploys", async () => {
+  const { amp, calls } = fakeAmp([box(RUNNING)]);
+  const dir = new URL(".", import.meta.url).pathname;
+  await assertRejects(
+    () => act(args({ deploy: "mellens/cosmic-swamp/stokc", checkout: dir }), amp, () => {}),
+    Error,
+    "no deployment stokc",
+  );
+  assertEquals(calls.some((c) => c[1] === "deploy"), false);
+});
+
+Deno.test("deploy with an empty root passes no --root", async () => {
+  const { amp, calls } = fakeAmp([box(RUNNING)]);
+  const dir = new URL(".", import.meta.url).pathname;
+  await act(args({ deploy: "mellens/cosmic-swamp/stock", checkout: dir }), amp, () => {});
+  assertEquals(calls.find((c) => c[1] === "deploy"), ["boxes", "deploy", "--on", "mellens/cosmic-swamp", "--name", "stock"]);
+});
+
+Deno.test("a failure after an action names what was already done", async () => {
+  const { amp: inner } = fakeAmp([box(RUNNING)]);
+  const amp: Amp = (a, o) =>
+    a[1] === "stop" ? Promise.resolve({ code: 1, stdout: "", stderr: "denied\n" }) : inner(a, o);
+  const dir = new URL(".", import.meta.url).pathname;
+  await assertRejects(
+    () => act(args({ deploy: "mellens/cosmic-swamp/stock", checkout: dir, stop: "mellens/cosmic-swamp" }), amp, () => {}),
+    Error,
+    "done before it: Deployed dc0fd3a",
+  );
 });
 
 Deno.test("the written result keeps no ids, paths or log lines from the CLI", async () => {

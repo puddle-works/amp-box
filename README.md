@@ -27,6 +27,10 @@ day and days a week), even while its schedule has it stopped. A box someone
 stopped by hand costs $0. A box of an unknown size, or with a schedule that
 can't be read, shows "unknown" and is left out of the total.
 
+These are the published prices: an Enterprise workspace pays its own orb
+rate. Time a box spends running outside its schedule after
+`amp boxes start --for` isn't counted.
+
 ### What it changes, and only when asked
 
 With no inputs it only reads. Each action input names its target in full, and
@@ -34,6 +38,9 @@ is checked before anything runs:
 
 - `deploy` (`namespace/box/deployment`, with `checkout`): runs
   `amp boxes deploy` in that checkout, then reads the deployed commit back.
+  It deploys only to a deployment the box already has, and only commits
+  already pushed reach the box. The deploy saves its target in
+  `.amp/box-deploy.json` in the checkout.
 - `restart` (`namespace/box/deployment`): restarts that deployment's services
   on the box, then shows its last log lines.
 - `logs` (`namespace/box/deployment`): shows its last `logLines` log lines.
