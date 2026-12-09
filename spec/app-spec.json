@@ -76,7 +76,7 @@
         }
       ],
       "pieces": [],
-      "whenEmpty": "You have no Amp Boxes."
+      "whenEmpty": "No Amp boxes available"
     },
     "recordedBy": "Mark Ellens",
     "recordedAt": "2026-11-30T17:55:55.396Z"
@@ -86,8 +86,8 @@
   },
   "source": {
     "url": "http://127.0.0.1:3002/requests/e9fb104c-b762-4ec5-acd0-8cc9d5c59c49",
-    "version": 1,
-    "specHash": "3dad98d72cdb155ebc6655586fb8e381bbff19ca74b673c74fcbdbc2cfb00ce7"
+    "version": 2,
+    "specHash": "3bb9250aefcd03ab2a7bcf34885658c7121c9cf27c63c36799dca5b7d3f4b337"
   },
   "reusabilityNote": "Works for any Amp user whose amp CLI is signed in, for every personal and workspace box they can see."
 }
