@@ -137,8 +137,8 @@ export const PRICE_PER_30_DAYS: Record<string, number> = {
   "b1.large": 100,
 };
 
-const BOX = /^[a-z0-9-]+\/[a-z0-9-]+$/;
-const DEPLOYMENT = /^([a-z0-9-]+\/[a-z0-9-]+)\/([a-z0-9-]+)$/;
+const BOX = /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/;
+const DEPLOYMENT = /^([A-Za-z0-9._-]+\/[A-Za-z0-9._-]+)\/([A-Za-z0-9._-]+)$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const HHMM = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
@@ -217,9 +217,10 @@ export function readSchedule(
 }
 
 /**
- * Projected US dollars for 30 days: the size's price, its share under a
- * schedule (even while stopped, since the schedule starts it again), $0 for a
- * box stopped by hand with no schedule, and null when it can't be told.
+ * Projected US dollars for 30 days: the size's price, or its share under a
+ * schedule. A box its schedule stopped keeps its share, since the schedule
+ * starts it again; a box stopped for any other reason costs $0, as agreed.
+ * Null when it can't be told.
  */
 export function projectedCost(
   size: string,
@@ -228,9 +229,8 @@ export function projectedCost(
 ): number | null {
   const price = PRICE_PER_30_DAYS[size];
   if (price === undefined) return null;
-  if (schedule === null || schedule === undefined) {
-    return stoppedReason === null ? price : 0;
-  }
+  if (stoppedReason !== null && stoppedReason !== "schedule") return 0;
+  if (schedule === null || schedule === undefined) return price;
   const window = readSchedule(schedule);
   if (!window) return null;
   const hours = ((minutes(window.stop)! - minutes(window.start)! + 1440) % 1440) / 60;
@@ -321,9 +321,15 @@ async function findDeployment(amp: Amp, t: Target): Promise<Raw | undefined> {
   );
 }
 
-async function isStopped(amp: Amp, box: string): Promise<boolean> {
+/** Why the box is stopped, or null while it runs. Fails for a box that doesn't exist. */
+async function stoppedReason(amp: Amp, box: string): Promise<string | null> {
   const shown = await callJson(amp, ["boxes", "show", box]) as Raw;
-  return shown?.stopped !== null && shown?.stopped !== undefined;
+  const stopped = shown?.stopped as Raw | null | undefined;
+  return stopped ? (str(stopped.reason) ?? "unknown") : null;
+}
+
+async function isStopped(amp: Amp, box: string): Promise<boolean> {
+  return (await stoppedReason(amp, box)) !== null;
 }
 
 async function serviceUnits(amp: Amp, t: Target): Promise<string> {
@@ -406,6 +412,10 @@ async function doActions(
   },
 ): Promise<void> {
   if (deploy) {
+    const why = await stoppedReason(amp, deploy.box);
+    if (why !== null && why !== "schedule") {
+      throw new Error(`${deploy.box} is stopped (${why}); start it before deploying`);
+    }
     const before = await findDeployment(amp, deploy);
     if (!before) {
       throw new Error(
@@ -446,6 +456,7 @@ async function doActions(
     actions.push(`Showed the last ${lines} log lines of ${name} (not stored)`);
   }
   if (args.stop) {
+    await stoppedReason(amp, args.stop);
     await call(amp, ["boxes", "stop", args.stop]);
     actions.push(
       `Stopped ${args.stop}: ${(await isStopped(amp, args.stop)) ? "now stopped" : "still running"}`,

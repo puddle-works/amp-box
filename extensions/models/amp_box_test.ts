@@ -223,7 +223,7 @@ Deno.test("cost: a schedule's share, a scheduled stop still costs, unknown is le
   const weekdays = { start: "09:00", stop: "18:00", days: ["mon", "tue", "wed", "thu", "fri"], timeZone: "Europe/London" };
   assertEquals(projectedCost("b1.large", weekdays, null)!.toFixed(2), "26.79");
   assertEquals(projectedCost("b1.large", weekdays, "schedule")!.toFixed(2), "26.79");
-  assertEquals(projectedCost("b1.large", weekdays, "manual")!.toFixed(2), "26.79");
+  assertEquals(projectedCost("b1.large", weekdays, "manual"), 0);
   assertEquals(projectedCost("b1.tiny", { start: "08:00", stop: "20:00", days: "fri-mon" }, null)!.toFixed(2), "5.14");
   assertEquals(projectedCost("b1.small", { start: "09:00", stop: "09:00" }, null), null);
   assertEquals(projectedCost("b1.small", null, "manual"), 0);
@@ -247,6 +247,7 @@ Deno.test("AC4: stop stops only that box and reads it back as stopped", async ()
   const { amp, calls } = fakeAmp([box(RUNNING), box(STOPPED)]);
   const actions = await act(args({ stop: "mellens/cosmic-swamp" }), amp, () => {});
   assertEquals(calls, [
+    ["boxes", "show", "mellens/cosmic-swamp"],
     ["boxes", "stop", "mellens/cosmic-swamp"],
     ["boxes", "show", "mellens/cosmic-swamp"],
   ]);
@@ -322,6 +323,35 @@ Deno.test("deploy to a deployment the box doesn't list never deploys", async () 
     "no deployment stokc",
   );
   assertEquals(calls.some((c) => c[1] === "deploy"), false);
+});
+
+Deno.test("deploy to a box stopped by hand is refused before any deploy", async () => {
+  const { amp, calls } = fakeAmp([{ ...box(RUNNING), stopped: { reason: "manual", at: "x" } }]);
+  const dir = new URL(".", import.meta.url).pathname;
+  await assertRejects(
+    () => act(args({ deploy: "mellens/cosmic-swamp/stock", checkout: dir }), amp, () => {}),
+    Error,
+    "is stopped (manual)",
+  );
+  assertEquals(calls.some((c) => c[1] === "deploy"), false);
+});
+
+Deno.test("stop of a box that doesn't exist stops nothing", async () => {
+  const { amp, calls } = fakeAmp([box(RUNNING)]);
+  await assertRejects(() => act(args({ stop: "mellens/nope" }), amp, () => {}));
+  assertEquals(calls.some((c) => c[1] === "stop"), false);
+});
+
+Deno.test("each agreed phrase matches exactly one recipe", async () => {
+  const files = ["workflow-amp-box-recipe.yaml", "workflow-amp-box-running-recipe.yaml"];
+  const patterns = await Promise.all(files.map(async (f) => {
+    const text = await Deno.readTextFile(new URL(`../../workflows/${f}`, import.meta.url));
+    const tag = JSON.parse(/puddlerouterRecipe: '(.*)'$/m.exec(text)![1].replaceAll("''", "'"));
+    return new RegExp(`^(?:${tag.pattern})$`, "i");
+  }));
+  for (const phrase of ["list my amp boxes with cost", "which amp boxes are running"]) {
+    assertEquals(patterns.filter((p) => p.test(phrase)).length, 1, phrase);
+  }
 });
 
 Deno.test("deploy with an empty root passes no --root", async () => {
