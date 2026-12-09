@@ -20,9 +20,7 @@
 import { z } from "npm:zod@4";
 
 /** Settings fixed once per model instance by the builder, not the person running it. */
-export const GlobalArgsSchema = z.object({
-
-});
+export const GlobalArgsSchema = z.object({});
 /** The settings, as the run method receives them. */
 export type GlobalArgs = z.infer<typeof GlobalArgsSchema>;
 
@@ -123,7 +121,9 @@ export const realAmp: Amp = async (args, opts) => {
  */
 export type Show = (text: string) => void;
 const toStderr: Show = (text) => {
-  Deno.stderr.writeSync(new TextEncoder().encode(text.endsWith("\n") ? text : `${text}\n`));
+  Deno.stderr.writeSync(
+    new TextEncoder().encode(text.endsWith("\n") ? text : `${text}\n`),
+  );
 };
 
 /**
@@ -185,7 +185,7 @@ function scheduleDays(days: unknown): string[] | null {
     const a = WEEKDAYS.indexOf(from);
     const b = to === undefined ? a : WEEKDAYS.indexOf(to);
     if (a < 0 || b < 0) return null;
-    for (let i = a; ; i = (i + 1) % 7) {
+    for (let i = a;; i = (i + 1) % 7) {
       out.add(WEEKDAYS[i]);
       if (i === b) break;
     }
@@ -233,7 +233,8 @@ export function projectedCost(
   if (schedule === null || schedule === undefined) return price;
   const window = readSchedule(schedule);
   if (!window) return null;
-  const hours = ((minutes(window.stop)! - minutes(window.start)! + 1440) % 1440) / 60;
+  const hours =
+    ((minutes(window.stop)! - minutes(window.start)! + 1440) % 1440) / 60;
   return price * (hours / 24) * (window.days.length / 7);
 }
 
@@ -279,7 +280,9 @@ export async function run(
       schedule,
       deployments,
       deploymentsText: deployments.length
-        ? deployments.map((d) => `${d.name} (${d.status}, ${d.commit})`).join(", ")
+        ? deployments.map((d) => `${d.name} (${d.status}, ${d.commit})`).join(
+          ", ",
+        )
         : "no deployments",
       projectedUsd,
       projectedText: projectedUsd === null ? "unknown" : usd(projectedUsd),
@@ -291,12 +294,15 @@ export async function run(
 /** The total of the boxes' known projected costs, and its text. */
 export function total(items: Box[]): { totalUsd: number; totalText: string } {
   const known = items.filter((i) => i.projectedUsd !== null);
-  const sum = Math.round(known.reduce((s, i) => s + i.projectedUsd!, 0) * 100) / 100;
+  const sum = Math.round(known.reduce((s, i) => s + i.projectedUsd!, 0) * 100) /
+    100;
   const unknown = items.length - known.length;
   return {
     totalUsd: sum,
     totalText: unknown
-      ? `${usd(sum)} (not counting ${unknown} box${unknown === 1 ? "" : "es"} of unknown cost)`
+      ? `${usd(sum)} (not counting ${unknown} box${
+        unknown === 1 ? "" : "es"
+      } of unknown cost)`
       : usd(sum),
   };
 }
@@ -339,7 +345,9 @@ async function serviceUnits(amp: Amp, t: Target): Promise<string> {
   }
   const id = str(found.id) ?? "";
   if (!UUID.test(id)) {
-    throw new Error(`Deployment ${t.deployment} on ${t.box} has an unexpected id`);
+    throw new Error(
+      `Deployment ${t.deployment} on ${t.box} has an unexpected id`,
+    );
   }
   return `amp-box-deploy-${id}-svc-*`;
 }
@@ -381,7 +389,9 @@ export async function act(
   }
   if (deploy) {
     if (!args.checkout.startsWith("/")) {
-      throw new Error("deploy needs checkout, the absolute path of a git checkout");
+      throw new Error(
+        "deploy needs checkout, the absolute path of a git checkout",
+      );
     }
     const info = await Deno.stat(args.checkout).catch(() => null);
     if (!info?.isDirectory) {
@@ -393,7 +403,9 @@ export async function act(
   try {
     await doActions(args, amp, show, actions, { deploy, restart, logs, lines });
   } catch (e) {
-    const done = actions.length ? ` (done before it: ${actions.join("; ")})` : "";
+    const done = actions.length
+      ? ` (done before it: ${actions.join("; ")})`
+      : "";
     throw new Error(`${(e as Error).message}${done}`);
   }
   return actions;
@@ -414,7 +426,9 @@ async function doActions(
   if (deploy) {
     const why = await stoppedReason(amp, deploy.box);
     if (why !== null && why !== "schedule") {
-      throw new Error(`${deploy.box} is stopped (${why}); start it before deploying`);
+      throw new Error(
+        `${deploy.box} is stopped (${why}); start it before deploying`,
+      );
     }
     const before = await findDeployment(amp, deploy);
     if (!before) {
@@ -435,7 +449,9 @@ async function doActions(
     const after = await findDeployment(amp, deploy);
     const commit = (str(after?.deployedCommitSHA) ?? "no commit").slice(0, 7);
     actions.push(
-      `Deployed ${commit} to ${args.deploy}: ${str(after?.status) ?? "not found"}`,
+      `Deployed ${commit} to ${args.deploy}: ${
+        str(after?.status) ?? "not found"
+      }`,
     );
   }
   for (const [t, restarting] of [[restart, true], [logs, false]] as const) {
@@ -443,13 +459,20 @@ async function doActions(
     const name = `${t.box}/${t.deployment}`;
     if (await isStopped(amp, t.box)) {
       actions.push(
-        `${t.box} is stopped, so ${name} was not ${restarting ? "restarted" : "read"}`,
+        `${t.box} is stopped, so ${name} was not ${
+          restarting ? "restarted" : "read"
+        }`,
       );
       continue;
     }
     if (restarting) {
       const units = await serviceUnits(amp, t);
-      await call(amp, ["boxes", "exec", t.box, `sudo systemctl restart '${units}'`]);
+      await call(amp, [
+        "boxes",
+        "exec",
+        t.box,
+        `sudo systemctl restart '${units}'`,
+      ]);
       actions.push(`Restarted ${name}'s services`);
     }
     await showLogs(amp, t, lines, show);
@@ -459,7 +482,9 @@ async function doActions(
     await stoppedReason(amp, args.stop);
     await call(amp, ["boxes", "stop", args.stop]);
     actions.push(
-      `Stopped ${args.stop}: ${(await isStopped(amp, args.stop)) ? "now stopped" : "still running"}`,
+      `Stopped ${args.stop}: ${
+        (await isStopped(amp, args.stop)) ? "now stopped" : "still running"
+      }`,
     );
   }
 }
