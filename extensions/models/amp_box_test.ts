@@ -208,14 +208,17 @@ Deno.test("AC2: runningOnly lists only running boxes and totals them", async () 
   assertEquals(total(items).totalText, "$100.00");
 });
 
-Deno.test("AC3: no boxes gives no items, and both recipes say so exactly", async () => {
+Deno.test("AC3: no boxes, or none running when asked, gives no items, and both recipes say so exactly", async () => {
   const { amp } = fakeAmp([]);
   assertEquals(await run(args(), SETTINGS, amp), []);
+  const { amp: allStopped } = fakeAmp([box(STOPPED)]);
+  assertEquals(await run(args({ runningOnly: true }), SETTINGS, allStopped), []);
+  assertEquals((await run(args(), SETTINGS, allStopped)).length, 1);
   const files = ["workflow-amp-box-recipe.yaml", "workflow-amp-box-running-recipe.yaml"];
   for (const f of files) {
     const text = await Deno.readTextFile(new URL(`../../workflows/${f}`, import.meta.url));
     const tag = /puddlerouterRecipe: '(.*)'$/m.exec(text)![1].replaceAll("''", "'");
-    assertEquals(JSON.parse(tag).empty, "You have no Amp Boxes.", f);
+    assertEquals(JSON.parse(tag).empty, "No Amp boxes available", f);
   }
 });
 
