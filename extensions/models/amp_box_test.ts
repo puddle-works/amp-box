@@ -90,3 +90,208 @@ Deno.test("run writes one result resource with the arguments it ran with", async
   assertEquals(writes[0].data.args, args);
   assertEquals(ResultSchema.safeParse(writes[0].data).success, true);
 });
+
+// --- Tests of the behaviour, against a fake `amp` CLI. ---
+
+import { assertRejects, assertStringIncludes } from "jsr:@std/assert@1.0.19";
+import {
+  act,
+  type Amp,
+  projectedCost,
+  run,
+  total,
+} from "./amp_box.ts";
+
+const ID1 = "802b80f1-6fd5-4ff3-aecf-a2d7a3abe8d5";
+
+interface FakeBox {
+  namespace: string;
+  name: string;
+  size: string;
+  schedule?: unknown;
+  stopped?: { reason: string; at: string } | null;
+  deployments?: Array<Record<string, unknown>>;
+}
+
+/** A fake CLI over some boxes: records every call, and stop really stops. */
+function fakeAmp(boxes: FakeBox[], logText = "LOG-LINE-SECRET\n") {
+  const calls: string[][] = [];
+  const amp: Amp = (args) => {
+    calls.push(args);
+    const ok = (v: unknown) =>
+      Promise.resolve({ code: 0, stdout: typeof v === "string" ? v : JSON.stringify(v), stderr: "" });
+    const find = (ref: string) => boxes.find((b) => `${b.namespace}/${b.name}` === ref);
+    const [, cmd, ref] = args;
+    if (cmd === "deploy") return ok("deployed");
+    if (cmd === "list") {
+      return ok(boxes.map((b) => ({
+        ...b,
+        deployments: undefined,
+        ownerUserID: "user_SECRET",
+        environmentFile: "/home/user/.config/amp/SECRET.env",
+        stopped: b.stopped ?? null,
+        schedule: b.schedule ?? null,
+      })));
+    }
+    const box = find(ref);
+    if (!box) return Promise.resolve({ code: 1, stdout: "", stderr: "no such box\n" });
+    if (cmd === "deployments") return ok(box.deployments ?? []);
+    if (cmd === "show") return ok({ ...box, stopped: box.stopped ?? null });
+    if (cmd === "stop") {
+      box.stopped = { reason: "manual", at: "2026-12-09T00:00:00Z" };
+      return ok("stopped");
+    }
+    if (cmd === "exec") return ok(args[3].includes("journalctl") ? logText : "");
+    return Promise.resolve({ code: 1, stdout: "", stderr: "unexpected" });
+  };
+  return { amp, calls };
+}
+
+const RUNNING: FakeBox = {
+  namespace: "mellens",
+  name: "cosmic-swamp",
+  size: "b1.small",
+  deployments: [
+    { id: ID1, name: "stock", status: "ready", deployedCommitSHA: "dc0fd3aabe9c1f5f", root: "" },
+    { id: "4258ec18-0134-4a83-a13a-5ca4f6f2fe0a", name: "stock-events", status: "ready", deployedCommitSHA: "abc1234ffff", root: "receiver" },
+  ],
+};
+const STOPPED: FakeBox = {
+  namespace: "puddleworks",
+  name: "spare",
+  size: "b1.medium",
+  stopped: { reason: "manual", at: "2026-12-05T09:32:03Z" },
+};
+const box = (b: FakeBox): FakeBox => structuredClone(b);
+const args = (over: Record<string, unknown> = {}) => RunArgsSchema.parse(over);
+
+Deno.test("AC1: lists each box with status, deployments, commit, cost and the total", async () => {
+  const { amp } = fakeAmp([box(RUNNING), box(STOPPED)]);
+  const items = await run(args(), SETTINGS, amp);
+  assertEquals(items.map((i) => [i.box, i.status, i.projectedText]), [
+    ["mellens/cosmic-swamp", "running", "$30.00"],
+    ["puddleworks/spare", "stopped", "$0.00"],
+  ]);
+  assertEquals(items[0].deployments, [
+    { name: "stock", status: "ready", commit: "dc0fd3a" },
+    { name: "stock-events", status: "ready", commit: "abc1234" },
+  ]);
+  assertEquals(items[0].schedule, "always on");
+  assertEquals(total(items), { totalUsd: 30, totalText: "$30.00" });
+});
+
+Deno.test("AC2: runningOnly lists only running boxes and totals them", async () => {
+  const running = { ...box(RUNNING), size: "b1.large" };
+  const { amp } = fakeAmp([running, box(STOPPED)]);
+  const items = await run(args({ runningOnly: true }), SETTINGS, amp);
+  assertEquals(items.map((i) => i.box), ["mellens/cosmic-swamp"]);
+  assertEquals(total(items).totalText, "$100.00");
+});
+
+Deno.test("AC3: no boxes gives no items, and both recipes say so exactly", async () => {
+  const { amp } = fakeAmp([]);
+  assertEquals(await run(args(), SETTINGS, amp), []);
+  const files = ["workflow-amp-box-recipe.yaml", "workflow-amp-box-running-recipe.yaml"];
+  for (const f of files) {
+    const text = await Deno.readTextFile(new URL(`../../workflows/${f}`, import.meta.url));
+    const tag = /puddlerouterRecipe: '(.*)'$/m.exec(text)![1].replaceAll("''", "'");
+    assertEquals(JSON.parse(tag).empty, "You have no Amp Boxes.", f);
+  }
+});
+
+Deno.test("cost: a schedule's share, a scheduled stop still costs, unknown is left out", async () => {
+  const weekdays = { start: "09:00", stop: "18:00", days: ["mon", "tue", "wed", "thu", "fri"], timeZone: "Europe/London" };
+  assertEquals(projectedCost("b1.large", weekdays, null)!.toFixed(2), "26.79");
+  assertEquals(projectedCost("b1.large", weekdays, "schedule")!.toFixed(2), "26.79");
+  assertEquals(projectedCost("b1.small", { on: "22:00", off: "06:00" }, null), 10);
+  assertEquals(projectedCost("b1.small", { days: "mon" }, null), null);
+  assertEquals(projectedCost("b9.huge", null, null), null);
+  const { amp } = fakeAmp([box(RUNNING), { ...box(STOPPED), size: "b9.huge", stopped: null }]);
+  const items = await run(args(), SETTINGS, amp);
+  assertEquals(items[1].projectedText, "unknown");
+  assertEquals(total(items).totalText, "$30.00 (not counting 1 box of unknown cost)");
+});
+
+Deno.test("AC4: stop stops only that box and reads it back as stopped", async () => {
+  const { amp, calls } = fakeAmp([box(RUNNING), box(STOPPED)]);
+  const actions = await act(args({ stop: "mellens/cosmic-swamp" }), amp, () => {});
+  assertEquals(calls, [
+    ["boxes", "stop", "mellens/cosmic-swamp"],
+    ["boxes", "show", "mellens/cosmic-swamp"],
+  ]);
+  assertEquals(actions, ["Stopped mellens/cosmic-swamp: now stopped"]);
+});
+
+Deno.test("AC5: restart restarts that deployment's services, then shows its logs without storing them", async () => {
+  const { amp, calls } = fakeAmp([box(RUNNING)]);
+  const shown: string[] = [];
+  const actions = await act(args({ restart: "mellens/cosmic-swamp/stock" }), amp, (t) => shown.push(t));
+  const execs = calls.filter((c) => c[1] === "exec").map((c) => c[3]);
+  assertEquals(execs, [
+    `sudo systemctl restart 'amp-box-deploy-${ID1}-svc-*'`,
+    `sudo journalctl -u 'amp-box-deploy-${ID1}-svc-*' -n 15 --no-pager`,
+  ]);
+  assertStringIncludes(shown.join(""), "LOG-LINE-SECRET");
+  assertEquals(actions.join("\n").includes("LOG-LINE-SECRET"), false);
+});
+
+Deno.test("AC5: a stopped box is not restarted, and nothing runs on it", async () => {
+  const { amp, calls } = fakeAmp([{ ...box(RUNNING), stopped: { reason: "manual", at: "x" } }]);
+  const actions = await act(args({ restart: "mellens/cosmic-swamp/stock" }), amp, () => {});
+  assertEquals(calls.some((c) => c[1] === "exec"), false);
+  assertStringIncludes(actions[0], "is stopped");
+});
+
+Deno.test("AC6: with no action inputs it makes no CLI call that changes anything", async () => {
+  const { amp, calls } = fakeAmp([box(RUNNING), box(STOPPED)]);
+  assertEquals(await act(args(), amp, () => {}), []);
+  await run(args(), SETTINGS, amp);
+  assertEquals([...new Set(calls.map((c) => c[1]))].sort(), ["deployments", "list"]);
+});
+
+Deno.test("a malformed target or a deploy without a checkout is refused before any call", async () => {
+  const bad: Array<Record<string, unknown>> = [
+    { stop: "a; rm -rf /" },
+    { stop: "mellens/cosmic-swamp/stock" },
+    { restart: "mellens/cosmic-swamp" },
+    { logs: "mellens/cosmic-swamp/$(id)" },
+    { deploy: "mellens/cosmic-swamp/stock" },
+    { deploy: "mellens/cosmic-swamp/stock", checkout: "relative/path" },
+    { deploy: "mellens/cosmic-swamp/stock", checkout: "/no/such/dir/anywhere" },
+    { stop: "mellens/cosmic-swamp", restart: "nope" },
+  ];
+  for (const input of bad) {
+    const { amp, calls } = fakeAmp([box(RUNNING)]);
+    await assertRejects(() => act(args(input), amp, () => {}));
+    assertEquals(calls, [], JSON.stringify(input));
+  }
+});
+
+Deno.test("deploy runs in the checkout with the deployment's root, and reads it back", async () => {
+  const seen: Array<{ args: string[]; cwd?: string }> = [];
+  const { amp: inner } = fakeAmp([box(RUNNING)]);
+  const amp: Amp = (a, o) => {
+    seen.push({ args: a, cwd: o?.cwd });
+    return inner(a, o);
+  };
+  const dir = new URL(".", import.meta.url).pathname;
+  const actions = await act(args({ deploy: "mellens/cosmic-swamp/stock-events", checkout: dir }), amp, () => {});
+  const deploy = seen.find((s) => s.args[1] === "deploy")!;
+  assertEquals(deploy.args, ["boxes", "deploy", "--on", "mellens/cosmic-swamp", "--name", "stock-events", "--root", "receiver"]);
+  assertEquals(deploy.cwd, dir);
+  assertEquals(actions, ["Deployed abc1234 to mellens/cosmic-swamp/stock-events: ready"]);
+});
+
+Deno.test("the written result keeps no ids, paths or log lines from the CLI", async () => {
+  const { amp } = fakeAmp([box(RUNNING)]);
+  const items = await run(args(), SETTINGS, amp);
+  const text = JSON.stringify(items);
+  for (const secret of ["user_SECRET", "SECRET.env", ID1, "LOG-LINE"]) {
+    assertEquals(text.includes(secret), false, secret);
+  }
+});
+
+Deno.test("a failed CLI call fails with the CLI's first stderr line", async () => {
+  const amp: Amp = () => Promise.resolve({ code: 1, stdout: "", stderr: "Not signed in\nmore\n" });
+  await assertRejects(() => run(args(), SETTINGS, amp), Error, "Not signed in");
+});

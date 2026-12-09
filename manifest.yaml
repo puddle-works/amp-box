@@ -16,3 +16,4 @@ models:
 workflows:
   - workflow-amp-box.yaml
   - workflow-amp-box-recipe.yaml
+  - workflow-amp-box-running-recipe.yaml
