@@ -1,0 +1,22 @@
+{
+  "extension": "@puddleworks/amp-box",
+  "version": "2026.12.09.1",
+  "reviewedAt": "2026-12-10T11:05:00Z",
+  "dimensions": [
+    {"id": "credentials-secrets", "verdict": "pass", "note": "No secrets or settings. The extension uses the signed-in amp CLI. BoxSchema keeps only box, status, stoppedReason, size, schedule, deployments (name, status, 7-char commit) and cost. Owner ids, environmentFile paths, URLs and deployment ids are dropped, and a test checks this."},
+    {"id": "logging-quality", "verdict": "issue", "note": "The method never uses context.logger. Log lines are written straight to Deno.stderr so swamp does not store them, which the spec allows. No check shows that a swamp workflow run puts extension stderr in front of the person, and AC5 depends on it being shown. See finding F2."},
+    {"id": "error-handling", "verdict": "pass", "note": "A non-zero amp exit throws with the first line of stderr. Output that is not JSON throws. act validates every target before any call and wraps a later failure with the actions already done. execute runs act before run, so nothing is written after a failure."},
+    {"id": "testing-completeness", "verdict": "pass", "note": "25 tests pass against a fake CLI shaped like the real list and deployments JSON (confirmed by the reviewer against the live CLI). They cover AC1-AC6, the cost maths, target validation, deploy refusals, failures after an action and the no-secrets rule. Real stop, restart and deploy runs are left as manual checks after publish, which needs Mark's yes. One test asserts the cost behaviour that finding F1 disputes."},
+    {"id": "idempotency-resilience", "verdict": "pass", "note": "list and deployments are read-only. Stopping a box that is already stopped calls stop again and reads it back, which is harmless. deploy goes only to an existing deployment, never with --create or --move, so a typo cannot create an app."},
+    {"id": "api-contracts", "verdict": "pass", "note": "The fields read (namespace, name, size, schedule, stopped.reason; deployment id, name, status, root, deployedCommitSHA) match what amp boxes list and deployments print today. The deploy flags (--on, --name, --root) match amp boxes deploy --help. The schedule JSON shape has not been seen yet and is read defensively, returning unknown when it can't be parsed."},
+    {"id": "resource-management", "verdict": "pass", "note": "Each call uses Deno.Command().output(), with piped stdout and stderr and no long-lived handles. The deployments calls for all boxes run together in one Promise.all."},
+    {"id": "published-surface-hygiene", "verdict": "issue", "note": "The module doc still says 'run is a stub'. README and CLAUDE.md still cite spec version 1 and hash 3dad98..., but the spec is now version 2 (3bb925...). Test fixtures use ~ paths and placeholder ids. The README links a localhost request URL. See finding F3."},
+    {"id": "schema-strictness", "verdict": "pass", "note": "RunArgsSchema matches the spec inputs exactly, with their types and defaults. ResultSchema matches the object passed to writeResource (args, items, totalUsd, totalText, actions, ranAt), and the status field is an enum."},
+    {"id": "lifetime-gc", "verdict": "pass", "note": "The result resource has lifetime infinite and garbageCollection 20."},
+    {"id": "crud-completeness", "verdict": "na", "note": "This is not a CRUD lifecycle behavior. It has one run method that reports and optionally runs actions named by its inputs."},
+    {"id": "preflight-checks", "verdict": "pass", "note": "Targets are checked with a regex before any call. deploy requires an absolute checkout that is a directory, requires the deployment to exist, and refuses a box stopped by hand. restart and logs skip a stopped box. stop runs show first, so a box that doesn't exist is never stopped. The regex is wider than the planned one (finding F4)."},
+    {"id": "instance-names", "verdict": "pass", "note": "There is one writeResource call, with spec and instance both 'result'."},
+    {"id": "data-access", "verdict": "na", "note": "It reads no stored data."},
+    {"id": "version-upgrades", "verdict": "na", "note": "This is the first publish at 2026.12.09.1, so there is no earlier version to upgrade from."}
+  ]
+}

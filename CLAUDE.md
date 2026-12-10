@@ -84,7 +84,7 @@ It holds one puddle: one extension with one bounded purpose.
 Amp Box management and cost. Built by puddleworks-factory from the app spec `amp-box`;
 the specification below was agreed before it was handed over.
 
-Spec: [where it was agreed](http://127.0.0.1:3002/requests/e9fb104c-b762-4ec5-acd0-8cc9d5c59c49), version 1, hash `3dad98d72cdb155ebc6655586fb8e381bbff19ca74b673c74fcbdbc2cfb00ce7`.
+Spec: [where it was agreed](http://127.0.0.1:3002/requests/e9fb104c-b762-4ec5-acd0-8cc9d5c59c49), version 2, hash `3bb9250aefcd03ab2a7bcf34885658c7121c9cf27c63c36799dca5b7d3f4b337`.
 
 ## Bounded purpose
 

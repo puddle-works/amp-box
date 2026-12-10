@@ -1,0 +1,103 @@
+{
+  "criteria": [
+    {
+      "id": "AC1",
+      "tests": [
+        "AC1: lists each box with status, deployments, commit, cost and the total",
+        "running comes from stopped, not from the CLI's status",
+        "cost: a schedule's share, a scheduled stop still costs, unknown is left out",
+        "each agreed phrase matches exactly one recipe",
+        "the written result keeps no ids, paths or log lines from the CLI"
+      ],
+      "manual": [
+        {
+          "check": "Called run() at bd37096 with the real amp CLI (scratch script outside the checkout, --allow-run=amp; only amp boxes list and amp boxes deployments ran): mellens/cosmic-swamp listed as stopped (manual), b1.small, always on, deployments stock (ready, dc0fd3a) and stock-events (ready, dc0fd3a), $0.00, total $0.00, in about 1.1 s",
+          "by": "independent reviewer",
+          "passed": true
+        },
+        {
+          "check": "On a desk with the release installed, ask puddlerouter 'list my amp boxes with cost' and confirm each box shows status, deployments with commit, projected cost and the total",
+          "by": "outcome owner",
+          "after": "publish"
+        }
+      ]
+    },
+    {
+      "id": "AC2",
+      "tests": [
+        "AC2: runningOnly lists only running boxes and totals them",
+        "each agreed phrase matches exactly one recipe"
+      ],
+      "manual": [
+        {
+          "check": "Same direct run() with runningOnly true returned no items while cosmic-swamp was stopped by hand",
+          "by": "independent reviewer",
+          "passed": true
+        },
+        {
+          "check": "On a desk with the release installed and a box running, ask puddlerouter 'which amp boxes are running' and confirm only running boxes are listed with their cost",
+          "by": "outcome owner",
+          "after": "publish"
+        }
+      ]
+    },
+    {
+      "id": "AC3",
+      "tests": [
+        "AC3: no boxes, or none running when asked, gives no items, and both recipes say so exactly"
+      ],
+      "manual": [
+        {
+          "check": "On a desk with the release installed and every box stopped, ask puddlerouter 'which amp boxes are running' and confirm the answer is exactly \"No Amp boxes available\"",
+          "by": "outcome owner",
+          "after": "publish"
+        }
+      ]
+    },
+    {
+      "id": "AC4",
+      "tests": [
+        "AC4: stop stops only that box and reads it back as stopped",
+        "stop of a box that doesn't exist stops nothing",
+        "a malformed target or a deploy without a checkout is refused before any call"
+      ],
+      "manual": [
+        {
+          "check": "With Mark's yes, run the workflow with stop mellens/cosmic-swamp on a running cosmic-swamp and confirm actions reads 'Stopped mellens/cosmic-swamp: now stopped' and amp boxes show reports it stopped",
+          "by": "outcome owner",
+          "after": "publish"
+        }
+      ]
+    },
+    {
+      "id": "AC5",
+      "tests": [
+        "AC5: restart restarts that deployment's services, then shows its logs without storing them",
+        "AC5: a stopped box is not restarted, and nothing runs on it"
+      ],
+      "manual": [
+        {
+          "check": "With Mark's yes and cosmic-swamp running, run the workflow with restart mellens/cosmic-swamp/stock and confirm the service restarts and its last 15 log lines appear in the terminal of swamp workflow run (they go to stderr) and not in the stored result",
+          "by": "outcome owner",
+          "after": "publish"
+        }
+      ]
+    },
+    {
+      "id": "AC6",
+      "tests": [
+        "AC6: with no action inputs it makes no CLI call that changes anything",
+        "a malformed target or a deploy without a checkout is refused before any call",
+        "deploy to a deployment the box doesn't list never deploys",
+        "deploy to a box stopped by hand is refused before any deploy"
+      ],
+      "manual": [
+        {
+          "check": "The direct run() with default inputs against the real CLI made only list and deployments calls; cosmic-swamp stayed stopped (manual) afterwards",
+          "by": "independent reviewer",
+          "passed": true
+        }
+      ]
+    }
+  ]
+}
