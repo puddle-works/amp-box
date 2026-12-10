@@ -77,6 +77,11 @@
       ],
       "manual": [
         {
+          "check": "Review round 3 reran the stderr probe of log-lines-probe.md with swamp 20261210.103632.0 in a throwaway repo, through swamp behavior run: a Deno.stderr line was shown in the terminal both plain and with --json and was found in no file under .swamp/, while a context.logger line was hidden under --json and stored in .swamp/outputs/",
+          "by": "independent reviewer",
+          "passed": true
+        },
+        {
           "check": "With Mark's yes and cosmic-swamp running, run the workflow with restart mellens/cosmic-swamp/stock and confirm the service restarts and its last 15 log lines appear in the terminal of swamp workflow run (they go to stderr) and not in the stored result",
           "by": "outcome owner",
           "after": "publish"
