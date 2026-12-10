@@ -1,0 +1,31 @@
+id: 94391c3d-24ce-4daa-a7e5-a21e6bda233f
+name: "@puddleworks/amp-box-running-recipe"
+description: "Answer \"which amp boxes are running\" for amp-box."
+version: 1
+tags:
+  maxReruns: "3"
+  maxWallClock: "1m"
+  puddlerouterRecipe: '{"id":"amp-box-running","extension":"@puddleworks/amp-box","pattern":"^(?:which amp boxes are running)(?: ?[?.!]+)?$","dataName":"result","inputs":{},"each":{"path":"items","line":"{box}: {status}, {size}, {schedule}; {deploymentsText}; {projectedText} per 30 days"},"template":"Your running Amp Boxes and their projected cost:\n{lines}\nTotal: {totalText} per 30 days","empty":"No Amp boxes available","source":{"url":"http://127.0.0.1:3002/requests/e9fb104c-b762-4ec5-acd0-8cc9d5c59c49","version":2}}'
+
+inputs:
+  type: object
+  properties: {}
+  required: []
+
+jobs:
+  - name: main
+    description: "Run amp-box once for a phrase agreed for it."
+    dependsOn: []
+    weight: 0
+    steps:
+      - name: run
+        description: "Each Amp Box with its status (running or stopped), size, schedule, deployments with their deployed commit, and projected 30-day cost worked out from its size, schedule and running state (a stopped box costs $0), and the total; \"No Amp boxes available\" when there are none. When an action input is given, also what that action did and the box or deployment status read back. Log lines are shown in the run log only and never stored."
+        dependsOn: []
+        weight: 0
+        allowFailure: false
+        task:
+          type: model_method
+          modelIdOrName: amp-box-model
+          methodName: run
+          inputs:
+            runningOnly: true

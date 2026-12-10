@@ -1,0 +1,82 @@
+{
+  "extension": "@puddleworks/amp-box",
+  "version": "2026.12.09.1",
+  "reviewedAt": "2026-12-10T11:50:00Z",
+  "dimensions": [
+    {
+      "id": "credentials-secrets",
+      "verdict": "pass",
+      "note": "Carried from round 1: the change does not touch the result shape or what is kept. No secrets or settings. BoxSchema keeps only box, status, stoppedReason, size, schedule, deployments (name, status, 7-char commit) and cost, and a test checks that ids, paths and log lines stay out."
+    },
+    {
+      "id": "logging-quality",
+      "verdict": "issue",
+      "note": "Carried from round 1: the change does not touch logging. Log lines still go only to Deno.stderr. The revised plan (plan review R1) records a probe showing that stderr reaches the terminal with and without --json and is stored nowhere. That probe settles round 1's F2 at the plan level, but this reviewer did not see it in the checkout. The AC5 manual check after publish confirms it on a real run."
+    },
+    {
+      "id": "error-handling",
+      "verdict": "pass",
+      "note": "Carried from round 1. The new name pattern changes only which targets are refused. They are still refused with the same messages before any CLI call."
+    },
+    {
+      "id": "testing-completeness",
+      "verdict": "pass",
+      "note": "The malformed-target test gains four cases: 'mellens/--help', '-x/cosmic-swamp', 'mellens/cosmic-swamp/..' and 'mellens/cosmic-swamp/-n'. Each asserts that act rejects the target and that the fake CLI got no call. The old pattern accepted all four, so the test would catch a regression. make test: 25 passed, 0 failed. Every test name in acceptance.json exists in amp_box_test.ts."
+    },
+    {
+      "id": "idempotency-resilience",
+      "verdict": "pass",
+      "note": "Carried from round 1: the change does not touch the action flow. deploy goes only to an existing deployment, never with --create or --move. Stopping an already-stopped box is harmless."
+    },
+    {
+      "id": "api-contracts",
+      "verdict": "pass",
+      "note": "Carried from round 1. The narrowed pattern still accepts the real names amp boxes list prints today: namespace 'mellens', box 'cosmic-swamp', deployments 'stock' and 'stock-events'. This was checked read-only against the live CLI."
+    },
+    {
+      "id": "resource-management",
+      "verdict": "pass",
+      "note": "Carried from round 1: the change does not touch the CLI calls. Each call is a short Deno.Command().output() with piped output."
+    },
+    {
+      "id": "published-surface-hygiene",
+      "verdict": "pass",
+      "note": "Round 1's F3 is fixed. The module doc no longer calls run a stub, and README.md and CLAUDE.md now cite spec version 2 with hash 3bb925..., which matches spec/app-spec.json and outcome-spec.v2.json. The published files (README, LICENSE, app definition, model, workflows) have no stale 'version 1' or 'You have no Amp Boxes.' text. CLAUDE.md, which is not published, still has the template's 'Finishing the draft' section telling the reader to replace the run stub (low finding)."
+    },
+    {
+      "id": "schema-strictness",
+      "verdict": "pass",
+      "note": "Carried from round 1: the change does not touch any schema. RunArgsSchema matches the spec inputs exactly. ResultSchema matches what writeResource gets."
+    },
+    {
+      "id": "lifetime-gc",
+      "verdict": "pass",
+      "note": "Carried from round 1: lifetime infinite, garbageCollection 20."
+    },
+    {
+      "id": "crud-completeness",
+      "verdict": "na",
+      "note": "Carried from round 1. This is not a CRUD lifecycle behavior: it has one run method that reports and optionally does named actions."
+    },
+    {
+      "id": "preflight-checks",
+      "verdict": "pass",
+      "note": "Round 1's F4 is fixed. Each name part must now match [A-Za-z0-9][A-Za-z0-9._-]*, so a part can't start with '-' (it would be read as an option) and can't be '.' or '..'. The four new test cases prove this. The pattern stays wider than the first plan's [a-z0-9-] on purpose, as plan review R5 agreed. Each action still reads show or deployments for its target before any change."
+    },
+    {
+      "id": "instance-names",
+      "verdict": "pass",
+      "note": "Carried from round 1: one writeResource call, with spec and instance both 'result'."
+    },
+    {
+      "id": "data-access",
+      "verdict": "na",
+      "note": "Carried from round 1: it reads no stored data."
+    },
+    {
+      "id": "version-upgrades",
+      "verdict": "na",
+      "note": "Carried from round 1: this is the first publish at 2026.12.09.1, so there is no earlier version to upgrade from."
+    }
+  ]
+}

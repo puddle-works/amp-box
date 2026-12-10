@@ -1,0 +1,82 @@
+{
+  "extension": "@puddleworks/amp-box",
+  "version": "2026.12.09.1",
+  "reviewedAt": "2026-12-10T11:47:00Z",
+  "dimensions": [
+    {
+      "id": "credentials-secrets",
+      "verdict": "pass",
+      "note": "Carried from round 1: this round changes only CLAUDE.md, README.md and the new spec note log-lines-probe.md, none of which touch this dimension. the change does not touch the result shape or what is kept. No secrets or settings. BoxSchema keeps only box, status, stoppedReason, size, schedule, deployments (name, status, 7-char commit) and cost, and a test checks that ids, paths and log lines stay out."
+    },
+    {
+      "id": "logging-quality",
+      "verdict": "pass",
+      "note": "Round 2's issue is settled. spec/requests/.../log-lines-probe.md now records the probe that chose stderr: on swamp 20261209.004622.0 a logger line was stored in .swamp/workflow-runs and .swamp/outputs and hidden under --json, while a stderr line was shown in both modes and stored nowhere. This reviewer reran it on swamp 20261210.103632.0 through swamp behavior run (not workflow run) in a throwaway repo and got the same result: STDERR-LINE shown plain and with --json, in no file under .swamp/; LOGGER-LINE stored in .swamp/outputs/. The code is unchanged: log lines go only to toStderr (Deno.stderr.writeSync), and tests check they stay out of the result and actions. The README now says where they go. The spec's output text still says 'shown in the run log', which is looser than the real behaviour (low finding F4)."
+    },
+    {
+      "id": "error-handling",
+      "verdict": "pass",
+      "note": "Carried from round 1: this round changes only CLAUDE.md, README.md and the new spec note log-lines-probe.md, none of which touch this dimension. The new name pattern changes only which targets are refused. They are still refused with the same messages before any CLI call."
+    },
+    {
+      "id": "testing-completeness",
+      "verdict": "pass",
+      "note": "Carried from round 1: this round changes only CLAUDE.md, README.md and the new spec note log-lines-probe.md, none of which touch this dimension. The malformed-target test gains four cases: 'mellens/--help', '-x/cosmic-swamp', 'mellens/cosmic-swamp/..' and 'mellens/cosmic-swamp/-n'. Each asserts that act rejects the target and that the fake CLI got no call. The old pattern accepted all four, so the test would catch a regression. make test: 25 passed, 0 failed. Every test name in acceptance.json exists in amp_box_test.ts."
+    },
+    {
+      "id": "idempotency-resilience",
+      "verdict": "pass",
+      "note": "Carried from round 1: this round changes only CLAUDE.md, README.md and the new spec note log-lines-probe.md, none of which touch this dimension. the change does not touch the action flow. deploy goes only to an existing deployment, never with --create or --move. Stopping an already-stopped box is harmless."
+    },
+    {
+      "id": "api-contracts",
+      "verdict": "pass",
+      "note": "Carried from round 1: this round changes only CLAUDE.md, README.md and the new spec note log-lines-probe.md, none of which touch this dimension. The narrowed pattern still accepts the real names amp boxes list prints today: namespace 'mellens', box 'cosmic-swamp', deployments 'stock' and 'stock-events'. This was checked read-only against the live CLI."
+    },
+    {
+      "id": "resource-management",
+      "verdict": "pass",
+      "note": "Carried from round 1: this round changes only CLAUDE.md, README.md and the new spec note log-lines-probe.md, none of which touch this dimension. the change does not touch the CLI calls. Each call is a short Deno.Command().output() with piped output."
+    },
+    {
+      "id": "published-surface-hygiene",
+      "verdict": "pass",
+      "note": "README.md (published) changed only its log-lines sentence, which now says the lines go to the terminal on stderr with or without --json and that swamp does not store stderr in its run logs; the probe rerun confirms both claims. CLAUDE.md (not published) lost the template's 'Finishing the draft' section, so round 2's low finding about the 'replace the run stub' text is fixed. rg finds no 'stub', 'version 1' or 'You have no Amp Boxes.' left in README, CLAUDE.md, the model, the workflows or the manifest (only the generated test's own stub of run). log-lines-probe.md is under spec/, which is not in the manifest's additionalFiles, so it is not published."
+    },
+    {
+      "id": "schema-strictness",
+      "verdict": "pass",
+      "note": "Carried from round 1: this round changes only CLAUDE.md, README.md and the new spec note log-lines-probe.md, none of which touch this dimension. the change does not touch any schema. RunArgsSchema matches the spec inputs exactly. ResultSchema matches what writeResource gets."
+    },
+    {
+      "id": "lifetime-gc",
+      "verdict": "pass",
+      "note": "Carried from round 1: this round changes only CLAUDE.md, README.md and the new spec note log-lines-probe.md, none of which touch this dimension. lifetime infinite, garbageCollection 20."
+    },
+    {
+      "id": "crud-completeness",
+      "verdict": "na",
+      "note": "Carried from round 1: this round changes only CLAUDE.md, README.md and the new spec note log-lines-probe.md, none of which touch this dimension. This is not a CRUD lifecycle behavior: it has one run method that reports and optionally does named actions."
+    },
+    {
+      "id": "preflight-checks",
+      "verdict": "pass",
+      "note": "Carried from round 1: this round changes only CLAUDE.md, README.md and the new spec note log-lines-probe.md, none of which touch this dimension. Round 1's F4 is fixed. Each name part must now match [A-Za-z0-9][A-Za-z0-9._-]*, so a part can't start with '-' (it would be read as an option) and can't be '.' or '..'. The four new test cases prove this. The pattern stays wider than the first plan's [a-z0-9-] on purpose, as plan review R5 agreed. Each action still reads show or deployments for its target before any change."
+    },
+    {
+      "id": "instance-names",
+      "verdict": "pass",
+      "note": "Carried from round 1: this round changes only CLAUDE.md, README.md and the new spec note log-lines-probe.md, none of which touch this dimension. one writeResource call, with spec and instance both 'result'."
+    },
+    {
+      "id": "data-access",
+      "verdict": "na",
+      "note": "Carried from round 1: this round changes only CLAUDE.md, README.md and the new spec note log-lines-probe.md, none of which touch this dimension. it reads no stored data."
+    },
+    {
+      "id": "version-upgrades",
+      "verdict": "na",
+      "note": "Carried from round 1: this round changes only CLAUDE.md, README.md and the new spec note log-lines-probe.md, none of which touch this dimension. this is the first publish at 2026.12.09.1, so there is no earlier version to upgrade from."
+    }
+  ]
+}

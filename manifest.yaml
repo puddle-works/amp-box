@@ -1,12 +1,19 @@
 manifestVersion: 1
-name: "@puddleworks/puddle-template"
-version: "2026.10.26.1"
-description: "Placeholder extension from the puddle template. Replaced by the puddle's own."
+name: "@puddleworks/amp-box"
+version: "2026.12.09.1"
+description: "Report my Amp Boxes with their status, deployments, deployed commit and projected 30-day cost, and, only when an input names a box or deployment, deploy to it, restart its services or stop it, then read the result back."
+repository: "https://github.com/puddle-works/amp-box"
+license: MIT
 visibility: private
+labels:
+  - puddlerouter-recipe
 additionalFiles:
   - README.md
   - LICENSE
+  - amp-box.app-definition.json
 models:
-  - example.ts
+  - amp_box.ts
 workflows:
-  - workflow-example.yaml
+  - workflow-amp-box.yaml
+  - workflow-amp-box-recipe.yaml
+  - workflow-amp-box-running-recipe.yaml
