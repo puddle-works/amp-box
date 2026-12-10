@@ -31,6 +31,7 @@ jobs:
       dry-run: true # false pushes
       tests: deno test --allow-read extensions/models/
       tooling-ref: v0.1.1
+      accepted-warnings: deno-command
     secrets:
       SWAMP_API_KEY: ${{ secrets.SWAMP_API_KEY }}
       SWAMP_SIGNIN_TOKEN: ${{ secrets.SWAMP_SIGNIN_TOKEN }}

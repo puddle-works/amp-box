@@ -101,6 +101,7 @@ export type Amp = (
 
 /** The real `amp` CLI, signed in as whoever runs swamp. */
 export const realAmp: Amp = async (args, opts) => {
+  // swamp-quality-ignore deno-command: driving the amp CLI is the purpose of this extension; arguments are passed as an array, never through a shell
   const out = await new Deno.Command("amp", {
     args,
     cwd: opts?.cwd,
