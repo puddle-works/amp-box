@@ -46,7 +46,9 @@ is checked before anything runs:
 - `logs` (`namespace/box/deployment`): shows its last `logLines` log lines.
 - `stop` (`namespace/box`): stops that box, then reads its status back.
 
-Log lines are printed to your terminal only. They are never kept in the result.
+Log lines are printed to your terminal, on stderr, whether or not you run it
+with `--json`. They are never kept in the result, and swamp doesn't store
+stderr in its run logs.
 
 ### Phrases
 
