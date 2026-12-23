@@ -11,7 +11,7 @@
       ],
       "manual": [
         {
-          "check": "Called run() at bd37096 with the real amp CLI (scratch script outside the checkout, --allow-run=amp; only amp boxes list and amp boxes deployments ran): mellens/cosmic-swamp listed as stopped (manual), b1.small, always on, deployments stock (ready, dc0fd3a) and stock-events (ready, dc0fd3a), $0.00, total $0.00, in about 1.1 s",
+          "check": "Called run() at bd37096 with the real amp CLI (scratch script outside the checkout, --allow-run=amp; only amp boxes list and amp boxes deployments ran): example/box-a listed as stopped (manual), b1.small, always on, deployments app (ready, dc0fd3a) and app-events (ready, dc0fd3a), $0.00, total $0.00, in about 1.1 s",
           "by": "independent reviewer",
           "passed": true
         },
@@ -30,7 +30,7 @@
       ],
       "manual": [
         {
-          "check": "Same direct run() with runningOnly true returned no items while cosmic-swamp was stopped by hand",
+          "check": "Same direct run() with runningOnly true returned no items while box-a was stopped by hand",
           "by": "independent reviewer",
           "passed": true
         },
@@ -63,7 +63,7 @@
       ],
       "manual": [
         {
-          "check": "With Mark's yes, run the workflow with stop mellens/cosmic-swamp on a running cosmic-swamp and confirm actions reads 'Stopped mellens/cosmic-swamp: now stopped' and amp boxes show reports it stopped",
+          "check": "With Mark's yes, run the workflow with stop example/box-a on a running box-a and confirm actions reads 'Stopped example/box-a: now stopped' and amp boxes show reports it stopped",
           "by": "outcome owner",
           "after": "publish"
         }
@@ -82,7 +82,7 @@
           "passed": true
         },
         {
-          "check": "With Mark's yes and cosmic-swamp running, run the workflow with restart mellens/cosmic-swamp/stock and confirm the service restarts and its last 15 log lines appear in the terminal of swamp workflow run (they go to stderr) and not in the stored result",
+          "check": "With Mark's yes and box-a running, run the workflow with restart example/box-a/app and confirm the service restarts and its last 15 log lines appear in the terminal of swamp workflow run (they go to stderr) and not in the stored result",
           "by": "outcome owner",
           "after": "publish"
         }
@@ -98,7 +98,7 @@
       ],
       "manual": [
         {
-          "check": "The direct run() with default inputs against the real CLI made only list and deployments calls; cosmic-swamp stayed stopped (manual) afterwards",
+          "check": "The direct run() with default inputs against the real CLI made only list and deployments calls; box-a stayed stopped (manual) afterwards",
           "by": "independent reviewer",
           "passed": true
         }

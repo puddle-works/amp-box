@@ -21,7 +21,7 @@
     {
       "id": "testing-completeness",
       "verdict": "pass",
-      "note": "The malformed-target test gains four cases: 'mellens/--help', '-x/cosmic-swamp', 'mellens/cosmic-swamp/..' and 'mellens/cosmic-swamp/-n'. Each asserts that act rejects the target and that the fake CLI got no call. The old pattern accepted all four, so the test would catch a regression. make test: 25 passed, 0 failed. Every test name in acceptance.json exists in amp_box_test.ts."
+      "note": "The malformed-target test gains four cases: 'example/--help', '-x/box-a', 'example/box-a/..' and 'example/box-a/-n'. Each asserts that act rejects the target and that the fake CLI got no call. The old pattern accepted all four, so the test would catch a regression. make test: 25 passed, 0 failed. Every test name in acceptance.json exists in amp_box_test.ts."
     },
     {
       "id": "idempotency-resilience",
@@ -31,7 +31,7 @@
     {
       "id": "api-contracts",
       "verdict": "pass",
-      "note": "Carried from round 1. The narrowed pattern still accepts the real names amp boxes list prints today: namespace 'mellens', box 'cosmic-swamp', deployments 'stock' and 'stock-events'. This was checked read-only against the live CLI."
+      "note": "Carried from round 1. The narrowed pattern still accepts the real names amp boxes list prints today: namespace 'example', box 'box-a', deployments 'app' and 'app-events'. This was checked read-only against the live CLI."
     },
     {
       "id": "resource-management",

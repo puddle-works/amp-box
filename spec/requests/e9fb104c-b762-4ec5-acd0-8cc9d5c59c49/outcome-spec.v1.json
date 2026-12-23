@@ -4,7 +4,7 @@
     "id": "e9fb104c-b762-4ec5-acd0-8cc9d5c59c49",
     "title": "Amp Box management and cost",
     "initialDescription": "Lists Amp boxes with state and cost, deploys commits, reads logs, restarts, and stops chosen boxes.\n\nDredge found this in 2 agent sessions (Amp) and suggests a behavior named @puddleworks/amp-box. Scores out of 10: swampability 7.7, fun 4.7, enterprisiness 6.7. Both wrap the amp boxes CLI for inventory and power management..\n\nAmp (3):\n- https://ampcode.com/threads/T-01a21c4d-ee44-7055-bb1a-f9e6e6dd7990\n- https://ampcode.com/threads/T-01a21c4d-ee44-7055-bb1a-f9e6e6dd7990\n- https://ampcode.com/threads/T-01a209ca-815f-759f-9466-3300b5155041",
-    "currentProcess": "Done by hand in Amp sessions today. Commands seen:\n- amp boxes deploy --on mellens/cosmic-swamp --name stock\n- amp boxes deploy\n- amp boxes exec mellens/cosmic-swamp 'sudo journalctl -u amp-box-deploy-802b80f1-6fd5-4ff3-aecf-a2d7a3abe8d5-svc-serve.service -n 15 --no-pager'\n- amp boxes exec mellens/cosmic-swamp 'sudo systemctl restart amp-box-deploy-802b80f1-6fd5-4ff3-aecf-a2d7a3abe8d5-svc-serve.service'\n- amp boxes show mellens/cosmic-swamp\n- amp boxes stop mellens/cosmic-swamp\n- amp boxes stop mellens/cosmic-swamp 2>&1 | tail -5; amp boxes show mellens/cosmic-swamp 2>&1 | head -12\n- amp boxes show mellens/cosmic-swamp 2>&1 | jq -c '{status, stopped}'\n- amp boxes deploy receiver > /tmp/d-recv.log 2>&1; ... amp boxes deploy default > /tmp/d-stock.log 2>&1; grep -E '\"(status|deployedCommitSHA|error)\"|Error' /tmp/d-stock.log\n- cd receiver && amp boxes deploy --on mellens/cosmic-swamp --name stock-events\n- manage_amp {\"topic\":\"boxes\",\"operation\":\"list\"}\n- read_web_page {\"url\":\"https://ampcode.com/docs/markdown/boxes\"}",
+    "currentProcess": "Done by hand in Amp sessions today. Commands seen:\n- amp boxes deploy --on example/box-a --name app\n- amp boxes deploy\n- amp boxes exec example/box-a 'sudo journalctl -u amp-box-deploy-802b80f1-6fd5-4ff3-aecf-a2d7a3abe8d5-svc-serve.service -n 15 --no-pager'\n- amp boxes exec example/box-a 'sudo systemctl restart amp-box-deploy-802b80f1-6fd5-4ff3-aecf-a2d7a3abe8d5-svc-serve.service'\n- amp boxes show example/box-a\n- amp boxes stop example/box-a\n- amp boxes stop example/box-a 2>&1 | tail -5; amp boxes show example/box-a 2>&1 | head -12\n- amp boxes show example/box-a 2>&1 | jq -c '{status, stopped}'\n- amp boxes deploy receiver > /tmp/d-app2.log 2>&1; ... amp boxes deploy default > /tmp/d-app.log 2>&1; grep -E '\"(status|deployedCommitSHA|error)\"|Error' /tmp/d-app.log\n- cd receiver && amp boxes deploy --on example/box-a --name app-events\n- manage_amp {\"topic\":\"boxes\",\"operation\":\"list\"}\n- read_web_page {\"url\":\"https://ampcode.com/docs/markdown/boxes\"}",
     "url": "http://127.0.0.1:3002/requests/e9fb104c-b762-4ec5-acd0-8cc9d5c59c49"
   },
   "specification": {
@@ -13,7 +13,7 @@
     "desiredOutcome": "A swamp behavior, @puddleworks/amp-box, that lists my Amp Boxes with their state, deployments, deployed commit and projected cost, shows a deployment's recent log lines, and, only when asked to, deploys, restarts a deployment's service or stops a box. A recipe answers \"list my amp boxes with cost\" without calling a model.",
     "scope": {
       "in": [
-        "The Amp Boxes visible to Mark, such as mellens/cosmic-swamp",
+        "The Amp Boxes visible to Mark, such as example/box-a",
         "Each box's status, running or stopped, its deployments with deployed commit, and its projected monthly cost",
         "The last lines of a deployment's service log",
         "On an explicit input: deploying the current commit to a named deployment, restarting a deployment's service, or stopping a box, then reading its status back"
@@ -50,7 +50,7 @@
       },
       {
         "id": "AC4",
-        "text": "Run with the stop input for mellens/cosmic-swamp, it stops only that box and reports its status read back as stopped"
+        "text": "Run with the stop input for example/box-a, it stops only that box and reports its status read back as stopped"
       },
       {
         "id": "AC5",

@@ -130,7 +130,7 @@ interface FakeBox {
   deployments?: Array<Record<string, unknown>>;
 }
 
-/** A box as `amp boxes list` and `show` print it, shaped like cosmic-swamp's real JSON. */
+/** A box as `amp boxes list` and `show` print it, shaped like box-a's real JSON. */
 function real(b: FakeBox): Record<string, unknown> {
   return {
     id: "01d6dac8-33c7-4296-9403-713a355b9b8d",
@@ -185,17 +185,17 @@ function fakeAmp(boxes: FakeBox[], logText = "LOG-LINE-SECRET\n") {
 }
 
 const RUNNING: FakeBox = {
-  namespace: "mellens",
-  name: "cosmic-swamp",
+  namespace: "example",
+  name: "box-a",
   size: "b1.small",
   deployments: [
-    { id: ID1, name: "stock", status: "ready", deployedCommitSHA: "dc0fd3aabe9c1f5f", root: "" },
-    { id: "4258ec18-0134-4a83-a13a-5ca4f6f2fe0a", name: "stock-events", status: "ready", deployedCommitSHA: "abc1234ffff", root: "receiver" },
+    { id: ID1, name: "app", status: "ready", deployedCommitSHA: "dc0fd3aabe9c1f5f", root: "" },
+    { id: "4258ec18-0134-4a83-a13a-5ca4f6f2fe0a", name: "app-events", status: "ready", deployedCommitSHA: "abc1234ffff", root: "receiver" },
   ],
 };
 const STOPPED: FakeBox = {
-  namespace: "puddleworks",
-  name: "spare",
+  namespace: "example",
+  name: "box-b",
   size: "b1.medium",
   stopped: { reason: "manual", at: "2026-12-05T09:32:03Z" },
 };
@@ -206,12 +206,12 @@ Deno.test("AC1: lists each box with status, deployments, commit, cost and the to
   const { amp } = fakeAmp([box(RUNNING), box(STOPPED)]);
   const items = await run(args(), SETTINGS, amp);
   assertEquals(items.map((i) => [i.box, i.status, i.projectedText]), [
-    ["mellens/cosmic-swamp", "running", "$30.00"],
-    ["puddleworks/spare", "stopped", "$0.00"],
+    ["example/box-a", "running", "$30.00"],
+    ["example/box-b", "stopped", "$0.00"],
   ]);
   assertEquals(items[0].deployments, [
-    { name: "stock", status: "ready", commit: "dc0fd3a" },
-    { name: "stock-events", status: "ready", commit: "abc1234" },
+    { name: "app", status: "ready", commit: "dc0fd3a" },
+    { name: "app-events", status: "ready", commit: "abc1234" },
   ]);
   assertEquals(items[0].schedule, "none");
   assertEquals(total(items), { totalUsd: 30, totalText: "$30.00" });
@@ -221,7 +221,7 @@ Deno.test("AC2: runningOnly lists only running boxes and totals them", async () 
   const running = { ...box(RUNNING), size: "b1.large" };
   const { amp } = fakeAmp([running, box(STOPPED)]);
   const items = await run(args({ runningOnly: true }), SETTINGS, amp);
-  assertEquals(items.map((i) => i.box), ["mellens/cosmic-swamp"]);
+  assertEquals(items.map((i) => i.box), ["example/box-a"]);
   assertEquals(total(items).totalText, "$100.00");
 });
 
@@ -256,7 +256,7 @@ Deno.test("cost: a box with a schedule is unknown until its shape is seen, a man
 });
 
 Deno.test("running comes from stopped, not from the CLI's status", async () => {
-  // The real stopped cosmic-swamp reports status "idle"; so does a running box.
+  // The real stopped box-a reports status "idle"; so does a running box.
   const { amp } = fakeAmp([box(RUNNING), box(STOPPED)]);
   const items = await run(args(), SETTINGS, amp);
   assertEquals(items.map((i) => [i.status, i.stoppedReason]), [["running", null], ["stopped", "manual"]]);
@@ -264,19 +264,19 @@ Deno.test("running comes from stopped, not from the CLI's status", async () => {
 
 Deno.test("AC4: stop stops only that box and reads it back as stopped", async () => {
   const { amp, calls } = fakeAmp([box(RUNNING), box(STOPPED)]);
-  const actions = await act(args({ stop: "mellens/cosmic-swamp" }), amp, () => {});
+  const actions = await act(args({ stop: "example/box-a" }), amp, () => {});
   assertEquals(calls, [
-    ["boxes", "show", "mellens/cosmic-swamp"],
-    ["boxes", "stop", "mellens/cosmic-swamp"],
-    ["boxes", "show", "mellens/cosmic-swamp"],
+    ["boxes", "show", "example/box-a"],
+    ["boxes", "stop", "example/box-a"],
+    ["boxes", "show", "example/box-a"],
   ]);
-  assertEquals(actions, ["Stopped mellens/cosmic-swamp: now stopped"]);
+  assertEquals(actions, ["Stopped example/box-a: now stopped"]);
 });
 
 Deno.test("AC5: restart restarts that deployment's services, then shows its logs without storing them", async () => {
   const { amp, calls } = fakeAmp([box(RUNNING)]);
   const shown: string[] = [];
-  const actions = await act(args({ restart: "mellens/cosmic-swamp/stock" }), amp, (t) => shown.push(t));
+  const actions = await act(args({ restart: "example/box-a/app" }), amp, (t) => shown.push(t));
   const execs = calls.filter((c) => c[1] === "exec").map((c) => c[3]);
   assertEquals(execs, [
     `sudo systemctl restart 'amp-box-deploy-${ID1}-svc-*'`,
@@ -288,7 +288,7 @@ Deno.test("AC5: restart restarts that deployment's services, then shows its logs
 
 Deno.test("AC5: a stopped box is not restarted, and nothing runs on it", async () => {
   const { amp, calls } = fakeAmp([{ ...box(RUNNING), stopped: { reason: "manual", at: "x" } }]);
-  const actions = await act(args({ restart: "mellens/cosmic-swamp/stock" }), amp, () => {});
+  const actions = await act(args({ restart: "example/box-a/app" }), amp, () => {});
   assertEquals(calls.some((c) => c[1] === "exec"), false);
   assertStringIncludes(actions[0], "is stopped");
 });
@@ -303,17 +303,17 @@ Deno.test("AC6: with no action inputs it makes no CLI call that changes anything
 Deno.test("a malformed target or a deploy without a checkout is refused before any call", async () => {
   const bad: Array<Record<string, unknown>> = [
     { stop: "a; rm -rf /" },
-    { stop: "mellens/cosmic-swamp/stock" },
-    { restart: "mellens/cosmic-swamp" },
-    { logs: "mellens/cosmic-swamp/$(id)" },
-    { stop: "mellens/--help" },
-    { stop: "-x/cosmic-swamp" },
-    { restart: "mellens/cosmic-swamp/.." },
-    { logs: "mellens/cosmic-swamp/-n" },
-    { deploy: "mellens/cosmic-swamp/stock" },
-    { deploy: "mellens/cosmic-swamp/stock", checkout: "relative/path" },
-    { deploy: "mellens/cosmic-swamp/stock", checkout: "/no/such/dir/anywhere" },
-    { stop: "mellens/cosmic-swamp", restart: "nope" },
+    { stop: "example/box-a/app" },
+    { restart: "example/box-a" },
+    { logs: "example/box-a/$(id)" },
+    { stop: "example/--help" },
+    { stop: "-x/box-a" },
+    { restart: "example/box-a/.." },
+    { logs: "example/box-a/-n" },
+    { deploy: "example/box-a/app" },
+    { deploy: "example/box-a/app", checkout: "relative/path" },
+    { deploy: "example/box-a/app", checkout: "/no/such/dir/anywhere" },
+    { stop: "example/box-a", restart: "nope" },
   ];
   for (const input of bad) {
     const { amp, calls } = fakeAmp([box(RUNNING)]);
@@ -330,20 +330,20 @@ Deno.test("deploy runs in the checkout with the deployment's root, and reads it 
     return inner(a, o);
   };
   const dir = new URL(".", import.meta.url).pathname;
-  const actions = await act(args({ deploy: "mellens/cosmic-swamp/stock-events", checkout: dir }), amp, () => {});
+  const actions = await act(args({ deploy: "example/box-a/app-events", checkout: dir }), amp, () => {});
   const deploy = seen.find((s) => s.args[1] === "deploy")!;
-  assertEquals(deploy.args, ["boxes", "deploy", "--on", "mellens/cosmic-swamp", "--name", "stock-events", "--root", "receiver"]);
+  assertEquals(deploy.args, ["boxes", "deploy", "--on", "example/box-a", "--name", "app-events", "--root", "receiver"]);
   assertEquals(deploy.cwd, dir);
-  assertEquals(actions, ["Deployed abc1234 to mellens/cosmic-swamp/stock-events: ready"]);
+  assertEquals(actions, ["Deployed abc1234 to example/box-a/app-events: ready"]);
 });
 
 Deno.test("deploy to a deployment the box doesn't list never deploys", async () => {
   const { amp, calls } = fakeAmp([box(RUNNING)]);
   const dir = new URL(".", import.meta.url).pathname;
   await assertRejects(
-    () => act(args({ deploy: "mellens/cosmic-swamp/stokc", checkout: dir }), amp, () => {}),
+    () => act(args({ deploy: "example/box-a/apz", checkout: dir }), amp, () => {}),
     Error,
-    "no deployment stokc",
+    "no deployment apz",
   );
   assertEquals(calls.some((c) => c[1] === "deploy"), false);
 });
@@ -352,7 +352,7 @@ Deno.test("deploy to a box stopped by hand is refused before any deploy", async 
   const { amp, calls } = fakeAmp([{ ...box(RUNNING), stopped: { reason: "manual", at: "x" } }]);
   const dir = new URL(".", import.meta.url).pathname;
   await assertRejects(
-    () => act(args({ deploy: "mellens/cosmic-swamp/stock", checkout: dir }), amp, () => {}),
+    () => act(args({ deploy: "example/box-a/app", checkout: dir }), amp, () => {}),
     Error,
     "is stopped (manual)",
   );
@@ -361,7 +361,7 @@ Deno.test("deploy to a box stopped by hand is refused before any deploy", async 
 
 Deno.test("stop of a box that doesn't exist stops nothing", async () => {
   const { amp, calls } = fakeAmp([box(RUNNING)]);
-  await assertRejects(() => act(args({ stop: "mellens/nope" }), amp, () => {}));
+  await assertRejects(() => act(args({ stop: "example/nope" }), amp, () => {}));
   assertEquals(calls.some((c) => c[1] === "stop"), false);
 });
 
@@ -380,8 +380,8 @@ Deno.test("each agreed phrase matches exactly one recipe", async () => {
 Deno.test("deploy with an empty root passes no --root", async () => {
   const { amp, calls } = fakeAmp([box(RUNNING)]);
   const dir = new URL(".", import.meta.url).pathname;
-  await act(args({ deploy: "mellens/cosmic-swamp/stock", checkout: dir }), amp, () => {});
-  assertEquals(calls.find((c) => c[1] === "deploy"), ["boxes", "deploy", "--on", "mellens/cosmic-swamp", "--name", "stock"]);
+  await act(args({ deploy: "example/box-a/app", checkout: dir }), amp, () => {});
+  assertEquals(calls.find((c) => c[1] === "deploy"), ["boxes", "deploy", "--on", "example/box-a", "--name", "app"]);
 });
 
 Deno.test("a failure after an action names what was already done", async () => {
@@ -390,7 +390,7 @@ Deno.test("a failure after an action names what was already done", async () => {
     a[1] === "stop" ? Promise.resolve({ code: 1, stdout: "", stderr: "denied\n" }) : inner(a, o);
   const dir = new URL(".", import.meta.url).pathname;
   await assertRejects(
-    () => act(args({ deploy: "mellens/cosmic-swamp/stock", checkout: dir, stop: "mellens/cosmic-swamp" }), amp, () => {}),
+    () => act(args({ deploy: "example/box-a/app", checkout: dir, stop: "example/box-a" }), amp, () => {}),
     Error,
     "done before it: Deployed dc0fd3a",
   );
