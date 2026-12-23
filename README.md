@@ -127,9 +127,10 @@ Version 2's spec (run schedules, #314): request
 with its process notes redacted, since they named real Boxes; a test checks the
 hash. The decisions for version 2 are in [docs/adr](docs/adr): what version 2
 leaves alone (0001), why a schedule change needs `approve` (0002), reading a
-schedule (0003), and which environment amp gets (0004, proposed).
+schedule (0003), which environment amp gets (0004), and why it is public with
+its history kept (0005).
 
-**How amp signs in (proposed, waiting on Mark, Q314-CRED).** Four amp
+**How amp signs in (Mark's choice (c) for Q314-CRED, ADR 0004).** Four amp
 commands run with only `PATH`, `HOME` and the XDG folders: `amp boxes list`,
 `amp boxes show`, `amp boxes deployments` and `amp boxes schedule`. So amp uses
 its own saved sign-in and no token variable reaches it. That covers the

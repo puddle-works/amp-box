@@ -2,8 +2,7 @@
 
 ## Status
 
-Proposed, 23 December 2026. Waiting on Mark's answer to Q314-CRED. Built as
-option (c), the manager's recommendation, in the meantime.
+Accepted, 23 December 2026: Mark chose option (c) for Q314-CRED (Y98), as built.
 
 ## Context
 
@@ -32,7 +31,7 @@ keeps the whole environment.
 
 ## Consequences
 
-- If Mark chooses (a) or (b), only `ampEnvFor` changes.
+- Moving to (a) or (b) later would change only `ampEnvFor`.
 - The narrow commands lose `AMP_API_KEY` or any other token variable, `AMP_URL`
   (so a non-default Amp server isn't used), proxy settings (`HTTP_PROXY`,
   `HTTPS_PROXY`, `NO_PROXY`), CA bundles (`SSL_CERT_FILE`,
