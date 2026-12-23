@@ -36,6 +36,8 @@ M = [
     ('O7 clear skips approve', 'extensions/models/amp_box.ts', '  if (!approve) {', '  if (!approve && c.text !== "none") {'),
     ('F1 always confirmed', 'extensions/models/amp_box.ts', '  const confirmed = c.text === "none" ? after === "none" : after !== "none";', '  const confirmed = true;'),
     ('F5 read-back failure silent', 'extensions/models/amp_box.ts', '    actions.push(\n      `Ran amp boxes schedule for ${c.box} (${c.text}); amp said it was done', '    actions.concat(\n      `Ran amp boxes schedule for ${c.box} (${c.text}); amp said it was done'),
+    ('N1 realAmp builds its own options', 'extensions/models/amp_box.ts', '    ampCommandOptions(args, opts, ampEnvSource.read()),', '    { args, cwd: opts?.cwd, stdout: "piped", stderr: "piped" },'),
+    ('N4 confirmed when changed', 'extensions/models/amp_box.ts', '  const confirmed = c.text === "none" ? after === "none" : after !== "none";', '  const confirmed = before !== after;'),
 ]
 # Only what deno needs: never a key or token from the caller (N3). NO_COLOR
 # keeps " ... FAILED" readable, and colour codes are stripped anyway (N4).

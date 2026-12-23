@@ -18,6 +18,8 @@ import {
   type Amp,
   ampCommandOptions,
   ampEnvFor,
+  ampEnvSource,
+  realAmp,
   run,
   RunArgsSchema,
   scheduleText,
@@ -365,6 +367,51 @@ Deno.test("a read-back that fails after amp made the change says the change was 
     `amp boxes show failed: Error: 502 (done before it: Ran amp boxes schedule for ${B1} (08:00-18:00 mon-fri Europe/London); amp said it was done, but it couldn't be read back)`,
   );
   assertEquals(f.boxes[0].schedule, SOME_SCHEDULE);
+});
+
+Deno.test("the real amp itself runs a narrow call with a cleared, narrow environment, and deploy with the whole one", async () => {
+  const seen: [string, Deno.CommandOptions][] = [];
+  const Fake = function (cmd: string, opts: Deno.CommandOptions) {
+    seen.push([cmd, opts]);
+    return {
+      output: () =>
+        Promise.resolve({
+          code: 0,
+          stdout: new TextEncoder().encode("[]"),
+          stderr: new Uint8Array(),
+        }),
+    };
+  };
+  const was = ampEnvSource.read;
+  ampEnvSource.read = () => ({
+    PATH: "/bin",
+    HOME: "/h",
+    AMP_API_KEY: "canary-314",
+  });
+  const deno = Deno as unknown as { Command: unknown };
+  const real = deno.Command;
+  deno.Command = Fake;
+  try {
+    await realAmp(["boxes", "show", B1]);
+    await realAmp(["boxes", "deploy", B1], { cwd: "/c" });
+  } finally {
+    deno.Command = real;
+    ampEnvSource.read = was;
+  }
+  assertEquals(seen.map(([cmd, o]) => [cmd, o.args, o.clearEnv, o.env]), [
+    ["amp", ["boxes", "show", B1], true, { PATH: "/bin", HOME: "/h" }],
+    ["amp", ["boxes", "deploy", B1], undefined, undefined],
+  ]);
+  assertEquals(seen[1][1].cwd, "/c");
+});
+
+Deno.test("re-setting a box that already has a schedule is confirmed when it reads back as a schedule", async () => {
+  const f = fake();
+  f.boxes[0].schedule = SOME_SCHEDULE;
+  const actions = await act(args({ ...SET, approve: true }), f.amp, noShow);
+  assertEquals(actions, [
+    `Set ${B1}'s schedule to 08:00-18:00 mon-fri Europe/London: before schedule unreadable; read back schedule unreadable`,
+  ]);
 });
 
 Deno.test("a clear without approve only reads the box and changes nothing", async () => {

@@ -170,11 +170,18 @@ export function ampCommandOptions(
   };
 }
 
+/** Where the real amp's environment is read from; tests replace it. */
+export const ampEnvSource = {
+  read: (): Record<string, string> => Deno.env.toObject(),
+};
+
 /** The real `amp` CLI, signed in as whoever runs swamp. */
 export const realAmp: Amp = async (args, opts) => {
   // swamp-quality-ignore deno-command: driving the amp CLI is the purpose of this extension; arguments are passed as an array, never through a shell
-  const out = await new Deno.Command("amp", ampCommandOptions(args, opts))
-    .output();
+  const out = await new Deno.Command(
+    "amp",
+    ampCommandOptions(args, opts, ampEnvSource.read()),
+  ).output();
   const text = new TextDecoder();
   return {
     code: out.code,

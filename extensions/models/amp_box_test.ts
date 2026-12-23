@@ -118,7 +118,7 @@ import {
   total,
 } from "./amp_box.ts";
 
-const ID1 = "802b80f1-6fd5-4ff3-aecf-a2d7a3abe8d5";
+const ID1 = "00000000-0000-4000-8000-0000000000d1";
 
 interface FakeBox {
   namespace: string;
@@ -132,7 +132,7 @@ interface FakeBox {
 /** A box as `amp boxes list` and `show` print it, shaped like box-a's real JSON. */
 function real(b: FakeBox): Record<string, unknown> {
   return {
-    id: "01d6dac8-33c7-4296-9403-713a355b9b8d",
+    id: "00000000-0000-4000-8000-0000000000b1",
     name: b.name,
     namespace: b.namespace,
     ownerUserID: "user_SECRET",
@@ -149,7 +149,7 @@ function real(b: FakeBox): Record<string, unknown> {
     awakeUntil: null,
     schedule: b.schedule ?? null,
     stopped: b.stopped ?? null,
-    runnerID: "box-01d6dac8-33c7-4296-9403-713a355b9b8d",
+    runnerID: "box-00000000-0000-4000-8000-0000000000b1",
     workingDirectory: "~/workspace",
     environmentFile: "~/.config/amp/SECRET.env",
     url: `https://${b.name}--${b.namespace}.onamp.dev/`,
@@ -189,7 +189,7 @@ const RUNNING: FakeBox = {
   size: "b1.small",
   deployments: [
     { id: ID1, name: "app", status: "ready", deployedCommitSHA: "dc0fd3aabe9c1f5f", root: "" },
-    { id: "4258ec18-0134-4a83-a13a-5ca4f6f2fe0a", name: "app-events", status: "ready", deployedCommitSHA: "abc1234ffff", root: "receiver" },
+    { id: "00000000-0000-4000-8000-0000000000d2", name: "app-events", status: "ready", deployedCommitSHA: "abc1234ffff", root: "receiver" },
   ],
 };
 const STOPPED: FakeBox = {
