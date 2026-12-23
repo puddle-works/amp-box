@@ -1,0 +1,82 @@
+{
+  "extension": "@puddleworks/amp-box",
+  "version": "2026.12.23.1",
+  "reviewedAt": "2026-12-23T04:26:46Z",
+  "dimensions": [
+    {
+      "id": "credentials-secrets",
+      "verdict": "pass",
+      "note": "Delta review of ff56fd0 (548a791..ff56fd0, version 2026.12.23.1), after rev314-548a791. realAmp now reads its env with ampEnvSource.read() (amp_box.ts:174-186), which returns Deno.env.toObject(). That is what ampEnvFor's default parameter did before, so behaviour is unchanged. Probe P1 rerun through a PATH stand-in named amp (never the real amp), network cut, fake canaries in AMP_API_KEY and REV314_CANARY set inside the test process only: boxes list, show, deployments and schedule saw neither canary; stop, exec and deploy saw both, as in v1. Output is identical to 548a791. The added lines contain no token shapes, emails, home paths or loopback URLs."
+    },
+    {
+      "id": "logging-quality",
+      "verdict": "pass",
+      "note": "Delta review of ff56fd0 (548a791..ff56fd0, version 2026.12.23.1), after rev314-548a791. No change to log or action lines."
+    },
+    {
+      "id": "error-handling",
+      "verdict": "pass",
+      "note": "Delta review of ff56fd0 (548a791..ff56fd0, version 2026.12.23.1), after rev314-548a791. Unchanged since 548a791. P5 rerun gives identical results: 'not confirmed' for a set or clear amp ignores; a failed read-back says amp reported the change done."
+    },
+    {
+      "id": "testing-completeness",
+      "verdict": "pass",
+      "note": "Delta review of ff56fd0 (548a791..ff56fd0, version 2026.12.23.1), after rev314-548a791. G2 fixed. 39 passed, 0 failed (deno 2.9.9 test --allow-read --cached-only, env -i, unshare -rn). deno check and deno lint are clean. deno fmt --check flags only v1's amp_box_test.ts, which the builder leaves unformatted on purpose for issue #2 (noted). The builder's mutate.py caught 29/29, including N1 and N4. All 12 reviewer mutants were caught, including N1 rerun against the new code, N4, and three new ones on realAmp: ignoring ampEnvSource, dropping cwd, and narrowing every call. The new realAmp test stubs Deno.Command and restores it and ampEnvSource in a finally block."
+    },
+    {
+      "id": "idempotency-resilience",
+      "verdict": "pass",
+      "note": "Delta review of ff56fd0 (548a791..ff56fd0, version 2026.12.23.1), after rev314-548a791. Unchanged. A preview, including a clear without approve, makes one show call; no retry."
+    },
+    {
+      "id": "api-contracts",
+      "verdict": "pass",
+      "note": "Delta review of ff56fd0 (548a791..ff56fd0, version 2026.12.23.1), after rev314-548a791. The argv shapes are unchanged. The upgrades entry is unchanged. Not checked against a real amp, which may not be run."
+    },
+    {
+      "id": "resource-management",
+      "verdict": "pass",
+      "note": "Delta review of ff56fd0 (548a791..ff56fd0, version 2026.12.23.1), after rev314-548a791. No new files or processes. The test stub restores Deno.Command in a finally block."
+    },
+    {
+      "id": "published-surface-hygiene",
+      "verdict": "pass",
+      "note": "Delta review of ff56fd0 (548a791..ff56fd0, version 2026.12.23.1), after rev314-548a791. G1 fixed. At ff56fd0, no real box, namespace, deployment ID or project name was found anywhere in the tree: README, CLAUDE.md, ADRs, tests, testdata, spec/requests (both requests), the three committed review files, workflows and the manifest. The flagged deployment UUID and two other deployment-style IDs were replaced with 00000000-\u2026 placeholders (amp_box_test.ts:121 and others; spec/requests/e9fb104c-\u2026/outcome-spec.v1.json:7, outcome-spec.v2.json:7). The remaining non-placeholder UUIDs are the Capture request IDs, the repoId, workflow IDs, the vault ID, and the Amp thread IDs inside v2's agreed, hashed initialDescription. None of them is a resource name. Branch history still holds v1's names, untouched as stated. v2's spec copy still recomputes 1f987aa7\u2026f088a1. Visibility private: pending Q314-VIS, noted only."
+    },
+    {
+      "id": "schema-strictness",
+      "verdict": "pass",
+      "note": "Delta review of ff56fd0 (548a791..ff56fd0, version 2026.12.23.1), after rev314-548a791. Unchanged. P2 rerun gives identical results: approve given as 'true', 1, 'yes' or null is refused; typos are stripped, so the run only previews; clear combined with set is refused. ampEnvSource is not reachable from any input: RunArgsSchema holds only strings, booleans and a number, unknown keys are stripped, and nothing in amp_box.ts assigns ampEnvSource. Only test code replaces it (amp_box_schedule_test.ts:385-399)."
+    },
+    {
+      "id": "lifetime-gc",
+      "verdict": "pass",
+      "note": "Delta review of ff56fd0 (548a791..ff56fd0, version 2026.12.23.1), after rev314-548a791. Unchanged."
+    },
+    {
+      "id": "crud-completeness",
+      "verdict": "pass",
+      "note": "Delta review of ff56fd0 (548a791..ff56fd0, version 2026.12.23.1), after rev314-548a791. Unchanged: read, set, clear and read-back are all present."
+    },
+    {
+      "id": "preflight-checks",
+      "verdict": "pass",
+      "note": "Delta review of ff56fd0 (548a791..ff56fd0, version 2026.12.23.1), after rev314-548a791. P3 rerun, identical to 548a791: leading '-', spaces, newlines, '=', Unicode look-alikes, NUL, '..' and empty segments are refused before any amp call."
+    },
+    {
+      "id": "instance-names",
+      "verdict": "pass",
+      "note": "Delta review of ff56fd0 (548a791..ff56fd0, version 2026.12.23.1), after rev314-548a791. amp-box-model, unchanged."
+    },
+    {
+      "id": "data-access",
+      "verdict": "pass",
+      "note": "Delta review of ff56fd0 (548a791..ff56fd0, version 2026.12.23.1), after rev314-548a791. Recipe rerun through @puddleworks/recipes 2026.12.22.1 (registry-pulled, byte-identical to a separately vendored copy). Output is identical to 548a791: 'amp box schedules' routes and renders, the empty answer is 'No Amp Boxes found.', and only list and deployments are called."
+    },
+    {
+      "id": "version-upgrades",
+      "verdict": "pass",
+      "note": "Delta review of ff56fd0 (548a791..ff56fd0, version 2026.12.23.1), after rev314-548a791. Unchanged: a no-op upgrades entry to 2026.12.23.1. The dry run gave no versionBumpUpgrade warning."
+    }
+  ]
+}
