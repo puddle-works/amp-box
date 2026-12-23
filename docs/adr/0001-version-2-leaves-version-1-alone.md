@@ -14,8 +14,13 @@ at the same time, so the two should merge without fighting.
 ## Decision
 
 - deploy, restart, logs and stop work as in version 1, with the same inputs,
-  checks and order. Version 2 adds its inputs to the same `run` method, and its
-  schedule change runs last, after version 1's actions.
+  checks and order, with one change from ADR 0004: their reads, with
+  `amp boxes show` and `amp boxes deployments`, now run with only `PATH`, `HOME`
+  and the XDG folders, while `deploy`, `exec` and `stop` themselves keep the
+  whole environment. A user who signs in only through a token variable, a proxy
+  or a company CA would see those actions fail at their first read. Version 2
+  adds its inputs to the same `run` method, and its schedule change runs last,
+  after version 1's actions.
 - The listing keeps its fields. Two things change in it, both because of the
   schedule (ADR 0003): a box with no schedule now says "none" instead of "always
   on", and a box with a schedule shows "schedule unreadable" and an unknown cost

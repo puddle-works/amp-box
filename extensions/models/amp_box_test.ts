@@ -10,7 +10,6 @@ import { assertSpyCallArgs, stub } from "jsr:@std/testing@1.0.21/mock";
 import {
   behaviour,
   type GlobalArgs,
-  GlobalArgsSchema,
   model,
   ResultSchema,
   RunArgsSchema,
@@ -239,12 +238,12 @@ Deno.test("AC3: no boxes, or none running when asked, gives no items, and both r
   }
 });
 
-Deno.test("cost: a box with a schedule is unknown until its shape is seen, a manual stop costs $0, unknown is left out", async () => {
+Deno.test("cost: a box with a schedule is unknown until its shape is seen, even stopped by hand, a manual stop costs $0, unknown is left out", async () => {
   // v2: no sample shows a populated schedule, so it can't be read (ADR 0003).
   const weekdays = { start: "09:00", stop: "18:00", days: ["mon", "tue", "wed", "thu", "fri"], timeZone: "Europe/London" };
   assertEquals(projectedCost("b1.large", weekdays, null), null);
   assertEquals(projectedCost("b1.large", weekdays, "schedule"), null);
-  assertEquals(projectedCost("b1.large", weekdays, "manual"), 0);
+  assertEquals(projectedCost("b1.large", weekdays, "manual"), null);
   assertEquals(projectedCost("b1.large", null, null), 100);
   assertEquals(projectedCost("b1.large", null, "schedule"), 100);
   assertEquals(projectedCost("b1.small", null, "manual"), 0);

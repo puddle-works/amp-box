@@ -25,17 +25,18 @@ Your builder will give you a one-line command to run it. It asks for the values 
 | Remove the box's schedule, so it runs all the time. | boolean | `false` |
 | Actually make the schedule change. Without it, the run only says what it would change. | boolean | `false` |
 
-**You get:** Each Amp Box with its status (running or stopped), size, schedule, deployments with their deployed commit, and projected 30-day cost worked out from its size, schedule and running state (a stopped box costs $0), and the total; "No Amp boxes available" when there are none. When an action input is given, also what that action did and the box or deployment status read back. Log lines are shown in the run log only and never stored.
+**You get:** Each Amp Box with its status (running or stopped), size, schedule, deployments with their deployed commit, and projected 30-day cost worked out from its size, schedule and running state (a box stopped by hand costs $0; a box with a run schedule shows "unknown", even when stopped by hand), and the total; "No Amp boxes available" when there are none. When an action input is given, also what that action did and the box or deployment status read back. Log lines are shown in the run log only and never stored.
 
 ### How the cost is worked out
 
 The amp CLI doesn't report a box's cost, so the projected cost for 30 days comes
 from its size, at Amp's published prices: b1.tiny $18, b1.small $30,
 b1.medium $50, b1.large $100, for a box that runs all the time. A box someone
-stopped by hand costs $0. A box of an unknown size shows "unknown" and is left
+stopped by hand costs $0, unless it has a run schedule. A box of an unknown size shows "unknown" and is left
 out of the total.
 
-**A box with a run schedule also shows "unknown" for now.** Its cost would be
+**A box with a run schedule also shows "unknown" for now**, even one stopped
+by hand, since its schedule may start it again. Its cost would be
 its share of the week, but no real example of a box with a schedule has been
 seen yet, so the package can't read a schedule's times (see "Run schedules"
 below). Version 1 guessed the format; version 2 doesn't.
@@ -128,11 +129,24 @@ hash. The decisions for version 2 are in [docs/adr](docs/adr): what version 2
 leaves alone (0001), why a schedule change needs `approve` (0002), reading a
 schedule (0003), and which environment amp gets (0004, proposed).
 
-**How amp signs in (proposed, waiting on Mark, Q314-CRED).** Listing, showing a
-box, listing deployments and the schedule change run amp with only `PATH`,
-`HOME` and the XDG folders, so amp uses its own saved sign-in and no token
-variable reaches it. deploy, restart, logs and stop keep version 1's whole
-environment. This is decided in one function, `ampEnvFor`.
+**How amp signs in (proposed, waiting on Mark, Q314-CRED).** Four amp
+commands run with only `PATH`, `HOME` and the XDG folders: `amp boxes list`,
+`amp boxes show`, `amp boxes deployments` and `amp boxes schedule`. So amp uses
+its own saved sign-in and no token variable reaches it. That covers the
+listing and the schedule change, **and also the reads inside version 1's
+actions**: stop and deploy read the box with `show`, and deploy, restart and
+logs find the deployment with `deployments`. Only `amp boxes deploy`,
+`amp boxes exec` (restart and logs) and `amp boxes stop` themselves keep
+version 1's whole environment. This is decided in one function, `ampEnvFor`.
+
+The narrow commands lose `AMP_API_KEY` or any other token variable, `AMP_URL` (so a non-default Amp
+server isn't used), proxy settings (`HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`),
+CA bundles (`SSL_CERT_FILE`, `NODE_EXTRA_CA_CERTS`), `TMPDIR`, the locale
+(`LANG`, `LC_*`), and `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS` (so a
+Linux keyring sign-in can't be reached). If you sign in to amp only through
+`AMP_API_KEY`, or need a proxy or a company CA to reach Amp, the listing,
+the schedule change and the first read of deploy, restart, logs and stop
+would fail with amp's reason, before anything changes.
 
 The version 2 tests use a fake amp in the test code, built from redacted real
 output with placeholder names (`extensions/models/testdata/`). They run with

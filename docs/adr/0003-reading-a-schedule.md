@@ -15,10 +15,15 @@ deployment has no schedule; it is per box.
 
 ## Decision
 
-- `scheduleText` shows `null` (or a missing field) as "none", and anything else
-  as "schedule unreadable". It never shows a guessed time.
-- A box with a schedule has an unknown projected cost, left out of the total;
+- `scheduleText` shows `null` as "none", and anything else, including a missing
+  field, as "schedule unreadable". It never shows a guessed time.
+- A box with a schedule has an unknown projected cost, left out of the total,
+  even when it was stopped by hand, since its schedule may start it again;
   version 1's share-of-the-week cost is removed with the guess.
+- After `amp boxes schedule` exits 0, the result says "Set" only when the
+  read-back agrees: "none" after a clear, anything but "none" after a set.
+  Otherwise it says the change "is not confirmed", with what was read back. If
+  the read-back itself fails, the error says amp reported the change done.
 - After a change, the read-back shows "none" after a clear, and "schedule
   unreadable" after a set: that confirms a schedule is now there, but not its
   times.

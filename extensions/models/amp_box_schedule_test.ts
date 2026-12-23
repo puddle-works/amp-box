@@ -16,6 +16,7 @@ import {
 import {
   act,
   type Amp,
+  ampCommandOptions,
   ampEnvFor,
   run,
   RunArgsSchema,
@@ -38,7 +39,15 @@ const SOME_SCHEDULE = { canary: "a populated schedule, shape unknown" };
  * Stand-in (e). `boxes schedule` sets the box's schedule to SOME_SCHEDULE,
  * or null with --clear, so a read-back sees the change.
  */
-function fake(opts: { scheduleFails?: boolean } = {}) {
+function fake(
+  opts: {
+    scheduleFails?: boolean;
+    /** `boxes schedule` exits 0 but changes nothing. */
+    scheduleNoop?: boolean;
+    /** `boxes show` fails once a schedule call has run. */
+    showFailsAfter?: boolean;
+  } = {},
+) {
   const boxes = structuredClone(LIST);
   const calls: string[][] = [];
   const find = (ref: string) =>
@@ -57,7 +66,12 @@ function fake(opts: { scheduleFails?: boolean } = {}) {
     if (!box) {
       return Promise.resolve({ code: 1, stdout: "", stderr: "no such box\n" });
     }
-    if (cmd === "show") return ok(box);
+    if (cmd === "show") {
+      if (opts.showFailsAfter && calls.some((c) => c[1] === "schedule")) {
+        return Promise.resolve({ code: 1, stdout: "", stderr: "Error: 502\n" });
+      }
+      return ok(box);
+    }
     if (cmd === "deployments") return ok(DEPLOYMENTS);
     if (cmd === "stop") {
       box.stopped = { reason: "manual", at: "2026-01-01T12:00:00.000Z" };
@@ -71,7 +85,9 @@ function fake(opts: { scheduleFails?: boolean } = {}) {
           stderr: "Error: invalid time zone\n",
         });
       }
-      box.schedule = args.includes("--clear") ? null : SOME_SCHEDULE;
+      if (!opts.scheduleNoop) {
+        box.schedule = args.includes("--clear") ? null : SOME_SCHEDULE;
+      }
       return ok("");
     }
     return Promise.resolve({ code: 1, stdout: "", stderr: "unexpected\n" });
@@ -106,7 +122,7 @@ Deno.test("AC1: the listing shows each box's schedule, or none, and a schedule i
   assertStringIncludes(total(items).totalText, "not counting 1 box");
   // A box without the field isn't in the sampled shape: never "none".
   assertEquals(scheduleText(undefined), "schedule unreadable");
-  // (box 3 runs; box 2 was stopped by hand, so it costs $0 either way.)
+  // (box 3 runs; box 2 was stopped by hand.)
   delete f.boxes[2].schedule;
   items = await run(args(), {}, f.amp);
   assertEquals(items[2].schedule, "schedule unreadable");
@@ -306,4 +322,62 @@ Deno.test("Q314-CRED c: reading and the schedule change get only PATH, HOME and 
     assertEquals(ampEnvFor(["boxes", cmd, B1], from), null, cmd);
   }
   assert(ampEnvFor(["boxes", "list"], {}) !== null);
+  // The real amp gets exactly that: a cleared environment for a narrow call,
+  // the caller's whole environment otherwise.
+  const narrow = ampCommandOptions(["boxes", "show", B1], undefined, from);
+  assertEquals([narrow.clearEnv, narrow.env], [true, {
+    PATH: "/bin",
+    HOME: "/h",
+    XDG_CONFIG_HOME: "/h/.config",
+  }]);
+  assertEquals(narrow.args, ["boxes", "show", B1]);
+  const whole = ampCommandOptions(["boxes", "deploy", B1], { cwd: "/c" }, from);
+  assertEquals([whole.clearEnv, whole.env, whole.cwd], [
+    undefined,
+    undefined,
+    "/c",
+  ]);
+});
+
+Deno.test("a schedule change amp says it made but the read-back contradicts is not confirmed", async () => {
+  const f = fake({ scheduleNoop: true });
+  const set = await act(args({ ...SET, approve: true }), f.amp, noShow);
+  assertEquals(set, [
+    `Ran amp boxes schedule for ${B1} (08:00-18:00 mon-fri Europe/London), but it is not confirmed: before none; read back none`,
+  ]);
+  const g = fake({ scheduleNoop: true });
+  g.boxes[1].schedule = SOME_SCHEDULE;
+  const clear = await act(
+    args({ schedule: B2, scheduleClear: true, approve: true }),
+    g.amp,
+    noShow,
+  );
+  assertEquals(clear, [
+    `Ran amp boxes schedule for ${B2} (none), but it is not confirmed: before schedule unreadable; read back schedule unreadable`,
+  ]);
+});
+
+Deno.test("a read-back that fails after amp made the change says the change was made", async () => {
+  const f = fake({ showFailsAfter: true });
+  await assertRejects(
+    () => act(args({ ...SET, approve: true }), f.amp, noShow),
+    Error,
+    `amp boxes show failed: Error: 502 (done before it: Ran amp boxes schedule for ${B1} (08:00-18:00 mon-fri Europe/London); amp said it was done, but it couldn't be read back)`,
+  );
+  assertEquals(f.boxes[0].schedule, SOME_SCHEDULE);
+});
+
+Deno.test("a clear without approve only reads the box and changes nothing", async () => {
+  const f = fake();
+  f.boxes[0].schedule = SOME_SCHEDULE;
+  const preview = await act(
+    args({ schedule: B1, scheduleClear: true }),
+    f.amp,
+    noShow,
+  );
+  assertEquals(f.calls, [["boxes", "show", B1]]);
+  assertEquals(preview, [
+    `Would set ${B1}'s schedule to none (now schedule unreadable); nothing changed. Run again with approve: true to change it`,
+  ]);
+  assertEquals(f.boxes[0].schedule, SOME_SCHEDULE);
 });

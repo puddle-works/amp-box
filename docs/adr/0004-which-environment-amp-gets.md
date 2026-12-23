@@ -18,14 +18,33 @@ environment for deploy, exec (restart and logs) and stop.
 
 ## Decision
 
-Option (c). `ampEnvFor` is the one place it is decided: `amp boxes list`,
-`show`, `deployments` and `schedule` get only `PATH`, `HOME`, `XDG_CONFIG_HOME`,
+Option (c), decided by the command amp is given. `ampEnvFor` is the one place it
+is decided: `amp boxes list`, `amp boxes show`, `amp boxes deployments` and
+`amp boxes schedule` get only `PATH`, `HOME`, `XDG_CONFIG_HOME`,
 `XDG_DATA_HOME`, `XDG_CACHE_HOME` and `XDG_STATE_HOME` (when set), with the rest
-cleared; every other call gets the whole environment, as in version 1.
+cleared. `amp boxes deploy`, `amp boxes exec` and `amp boxes stop` get the whole
+environment, as in version 1.
+
+Because it goes by command, the reads inside version 1's actions are narrow too:
+stop and deploy check the box with `show`, before and after; deploy, restart and
+logs find the deployment with `deployments`. Only the changing command itself
+keeps the whole environment.
 
 ## Consequences
 
 - If Mark chooses (a) or (b), only `ampEnvFor` changes.
+- The narrow commands lose `AMP_API_KEY` or any other token variable, `AMP_URL`
+  (so a non-default Amp server isn't used), proxy settings (`HTTP_PROXY`,
+  `HTTPS_PROXY`, `NO_PROXY`), CA bundles (`SSL_CERT_FILE`,
+  `NODE_EXTRA_CA_CERTS`), `TMPDIR`, the locale (`LANG`, `LC_*`), and
+  `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS` (so a Linux keyring sign-in
+  can't be reached).
 - Whether amp's own saved sign-in works with the cleared environment hasn't been
-  tried, since no real amp has been run. If it doesn't, listing fails with amp's
-  reason and nothing changes.
+  tried, since no real amp has been run. If it doesn't, the listing, the
+  schedule change and the first read of deploy, restart, logs and stop fail with
+  amp's reason, before anything changes. A user signed in only through
+  `AMP_API_KEY`, or reaching Amp through a proxy or a company CA, is in that
+  case.
+- A user with `AMP_URL` set could, in principle, have the narrow reads go to the
+  default Amp server while deploy and stop go to theirs. This package never sets
+  it.

@@ -154,17 +154,27 @@ export function ampEnvFor(
   return env;
 }
 
-/** The real `amp` CLI, signed in as whoever runs swamp. */
-export const realAmp: Amp = async (args, opts) => {
-  const env = ampEnvFor(args);
-  // swamp-quality-ignore deno-command: driving the amp CLI is the purpose of this extension; arguments are passed as an array, never through a shell
-  const out = await new Deno.Command("amp", {
+/** The options the real amp runs with for these arguments (ADR 0004). */
+export function ampCommandOptions(
+  args: string[],
+  opts?: { cwd?: string },
+  from?: Record<string, string>,
+): Deno.CommandOptions {
+  const env = ampEnvFor(args, from);
+  return {
     args,
     cwd: opts?.cwd,
     ...(env ? { clearEnv: true, env } : {}),
     stdout: "piped",
     stderr: "piped",
-  }).output();
+  };
+}
+
+/** The real `amp` CLI, signed in as whoever runs swamp. */
+export const realAmp: Amp = async (args, opts) => {
+  // swamp-quality-ignore deno-command: driving the amp CLI is the purpose of this extension; arguments are passed as an array, never through a shell
+  const out = await new Deno.Command("amp", ampCommandOptions(args, opts))
+    .output();
   const text = new TextDecoder();
   return {
     code: out.code,
@@ -239,9 +249,9 @@ export function scheduleText(schedule: unknown): string {
 
 /**
  * Projected US dollars for 30 days: the size's price for a box that runs all
- * the time, $0 for one stopped for any reason but its schedule, as agreed.
- * Null when it can't be told, including any box with a schedule, since a
- * schedule can't be read yet (ADR 0003).
+ * the time, $0 for one with no schedule stopped for any reason, as agreed.
+ * Null when it can't be told, including any box with a schedule, even one
+ * stopped by hand, since a schedule can't be read yet (ADR 0003).
  */
 export function projectedCost(
   size: string,
@@ -250,8 +260,11 @@ export function projectedCost(
 ): number | null {
   const price = PRICE_PER_30_DAYS[size];
   if (price === undefined) return null;
+  // Any schedule makes the cost unknown, even for a box stopped by hand,
+  // since a schedule may start it again (ADR 0003).
+  if (schedule !== null) return null;
   if (stoppedReason !== null && stoppedReason !== "schedule") return 0;
-  return schedule === null ? price : null;
+  return price;
 }
 
 const usd = (n: number): string => `$${n.toFixed(2)}`;
@@ -608,9 +621,22 @@ async function changeSchedule(
     return;
   }
   await call(amp, ["boxes", "schedule", c.box, ...c.flags]);
-  const after = await scheduleOf(amp, c.box);
+  let after: string;
+  try {
+    after = await scheduleOf(amp, c.box);
+  } catch (e) {
+    // amp said the change was made; say so, even though it can't be read back.
+    actions.push(
+      `Ran amp boxes schedule for ${c.box} (${c.text}); amp said it was done, but it couldn't be read back`,
+    );
+    throw e;
+  }
+  // A clear must read back as none; a schedule as anything but none.
+  const confirmed = c.text === "none" ? after === "none" : after !== "none";
   actions.push(
-    `Set ${c.box}'s schedule to ${c.text}: before ${before}; read back ${after}`,
+    confirmed
+      ? `Set ${c.box}'s schedule to ${c.text}: before ${before}; read back ${after}`
+      : `Ran amp boxes schedule for ${c.box} (${c.text}), but it is not confirmed: before ${before}; read back ${after}`,
   );
 }
 
@@ -631,6 +657,14 @@ export const model = {
   type: "@puddleworks/amp-box",
   version: "2026.12.23.1",
   globalArguments: GlobalArgsSchema,
+  upgrades: [
+    {
+      toVersion: "2026.12.23.1",
+      description:
+        "Adds the run schedule inputs (schedule, scheduleOn, scheduleOff, scheduleDays, scheduleTz, scheduleClear, approve), all defaulted; no setting changes",
+      upgradeAttributes: (old: Record<string, unknown>) => old,
+    },
+  ],
   resources: {
     result: {
       description:
