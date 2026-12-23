@@ -99,6 +99,7 @@ Report my Amp Boxes with their status, deployments, deployed commit and projecte
 - `stop` (string, empty) — A box as namespace/box to stop, then read its status back; empty for none.
 - `deploy` (string, empty) — A deployment as namespace/box/deployment to deploy the current commit of checkout to; empty for none.
 - `checkout` (string, empty) — Absolute path of the git checkout to deploy from; a deploy without it is refused.
+- Version 2 (#314): `schedule` (a box as namespace/box), `scheduleOn`, `scheduleOff` (HH:MM), `scheduleDays`, `scheduleTz`, `scheduleClear`, and `approve` (boolean, `false`), which a schedule change needs. See README.md and docs/adr/.
 
 ## Settings (set once per model instance)
 
@@ -111,7 +112,7 @@ Each Amp Box with its status (running or stopped), size, schedule, deployments w
 ## Out of scope
 
 - Creating, deleting or resizing boxes
-- Changing a box's daily run schedule or custom domains
+- Custom domains (version 2 adds run schedules, #314)
 - Managing deployment secrets
 - Bulk-archiving Amp threads (#121)
 

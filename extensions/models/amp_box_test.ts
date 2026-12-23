@@ -31,12 +31,19 @@ Deno.test("model type matches the app spec", () => {
 
 Deno.test("run arguments are exactly the specification inputs", () => {
   assertEquals(Object.keys(RunArgsSchema.shape).sort(), [
+    "approve",
     "checkout",
     "deploy",
     "logLines",
     "logs",
     "restart",
     "runningOnly",
+    "schedule",
+    "scheduleClear",
+    "scheduleDays",
+    "scheduleOff",
+    "scheduleOn",
+    "scheduleTz",
     "stop",
   ]);
 });
@@ -50,6 +57,13 @@ Deno.test("run arguments apply the specification defaults", () => {
     stop: "",
     deploy: "",
     checkout: "",
+    schedule: "",
+    scheduleOn: "",
+    scheduleOff: "",
+    scheduleDays: "",
+    scheduleTz: "",
+    scheduleClear: false,
+    approve: false,
   });
 });
 
@@ -62,6 +76,9 @@ Deno.test("run arguments reject values of the wrong type", () => {
     ["stop", 1],
     ["deploy", 1],
     ["checkout", 1],
+    ["schedule", 1],
+    ["scheduleClear", "yes"],
+    ["approve", "true"],
   ];
   for (const [name, value] of wrong) {
     assertEquals(
@@ -196,7 +213,7 @@ Deno.test("AC1: lists each box with status, deployments, commit, cost and the to
     { name: "stock", status: "ready", commit: "dc0fd3a" },
     { name: "stock-events", status: "ready", commit: "abc1234" },
   ]);
-  assertEquals(items[0].schedule, "always on");
+  assertEquals(items[0].schedule, "none");
   assertEquals(total(items), { totalUsd: 30, totalText: "$30.00" });
 });
 
@@ -222,16 +239,15 @@ Deno.test("AC3: no boxes, or none running when asked, gives no items, and both r
   }
 });
 
-Deno.test("cost: a schedule's share, a scheduled stop still costs, unknown is left out", async () => {
+Deno.test("cost: a box with a schedule is unknown until its shape is seen, a manual stop costs $0, unknown is left out", async () => {
+  // v2: no sample shows a populated schedule, so it can't be read (ADR 0003).
   const weekdays = { start: "09:00", stop: "18:00", days: ["mon", "tue", "wed", "thu", "fri"], timeZone: "Europe/London" };
-  assertEquals(projectedCost("b1.large", weekdays, null)!.toFixed(2), "26.79");
-  assertEquals(projectedCost("b1.large", weekdays, "schedule")!.toFixed(2), "26.79");
+  assertEquals(projectedCost("b1.large", weekdays, null), null);
+  assertEquals(projectedCost("b1.large", weekdays, "schedule"), null);
   assertEquals(projectedCost("b1.large", weekdays, "manual"), 0);
-  assertEquals(projectedCost("b1.tiny", { start: "08:00", stop: "20:00", days: "fri-mon" }, null)!.toFixed(2), "5.14");
-  assertEquals(projectedCost("b1.small", { start: "09:00", stop: "09:00" }, null), null);
+  assertEquals(projectedCost("b1.large", null, null), 100);
+  assertEquals(projectedCost("b1.large", null, "schedule"), 100);
   assertEquals(projectedCost("b1.small", null, "manual"), 0);
-  assertEquals(projectedCost("b1.small", { on: "22:00", off: "06:00" }, null), 10);
-  assertEquals(projectedCost("b1.small", { days: "mon" }, null), null);
   assertEquals(projectedCost("b9.huge", null, null), null);
   const { amp } = fakeAmp([box(RUNNING), { ...box(STOPPED), size: "b9.huge", stopped: null }]);
   const items = await run(args(), SETTINGS, amp);

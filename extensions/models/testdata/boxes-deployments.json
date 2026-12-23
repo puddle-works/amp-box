@@ -1,0 +1,24 @@
+[
+  {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "boxID": "00000000-0000-4000-8000-000000000001",
+    "name": "CANARY_NAME_1",
+    "repositoryURL": "https://example.com/CANARY_NAMESPACE/CANARY_REPO_1",
+    "root": ".",
+    "branch": "main",
+    "port": 3001,
+    "status": "ready",
+    "error": null,
+    "attemptID": "00000000-0000-4000-8000-000000000001",
+    "deployedCommitSHA": "0000000000000000000000000000000000000111",
+    "deployedAt": "2026-01-01T10:00:01.000Z",
+    "private": true,
+    "widget": false,
+    "domain": null,
+    "namespace": "CANARY_NAMESPACE",
+    "workingDirectory": "/home/canary/work/CANARY_NAME_1",
+    "dataDirectory": "/home/canary/data/CANARY_NAME_1",
+    "environmentFile": "/home/canary/env/CANARY_NAME_1.env",
+    "url": "https://CANARY_NAME_1.example.com"
+  }
+]

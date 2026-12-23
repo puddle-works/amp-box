@@ -32,3 +32,49 @@ Deno.test("every workflow has its own UUID id", async () => {
   assert(ids.length > 0, "no workflows found");
   assertEquals(new Set(ids).size, ids.length, "two workflows share an id");
 });
+
+Deno.test("#314 AC5: the schedules recipe runs run with no inputs and shows each box's schedule, or the agreed empty answer", () => {
+  const text = Deno.readTextFileSync(
+    new URL("workflow-amp-box-schedules-recipe.yaml", dir),
+  );
+  const wf = parse(text) as {
+    tags: Record<string, string>;
+    jobs: { steps: { task: Record<string, unknown> }[] }[];
+  };
+  const recipe = JSON.parse(wf.tags.puddlerouterRecipe);
+  const steps = wf.jobs.flatMap((j) => j.steps);
+  assertEquals(steps.length, 1);
+  // No inputs: run only reads, so it changes nothing (AC4).
+  assertEquals(steps[0].task, {
+    type: "model_method",
+    modelIdOrName: "amp-box-model",
+    methodName: "run",
+    inputs: {},
+  });
+  assertEquals(recipe.inputs, {});
+  assertEquals(recipe.dataName, "result");
+  assertEquals(recipe.each, { path: "items", line: "{box}: {schedule}" });
+  const spec = JSON.parse(
+    Deno.readTextFileSync(
+      new URL(
+        "../../spec/requests/0d35eca4-3f37-4f7e-9a8f-3bb5f92befc1/outcome-spec.v1.json",
+        import.meta.url,
+      ),
+    ),
+  ).specification;
+  assertEquals(recipe.empty, spec.recipe.whenEmpty);
+  const p = new RegExp(recipe.pattern, "i");
+  for (const ok of [spec.recipe.examples[0].phrase, "Amp box schedules?"]) {
+    assert(p.test(ok), ok);
+  }
+  for (
+    const bad of [
+      "amp box schedules for x",
+      "clear amp box schedules",
+      "amp box schedule",
+      "set amp box schedules",
+    ]
+  ) {
+    assertEquals(p.test(bad), false, bad);
+  }
+});

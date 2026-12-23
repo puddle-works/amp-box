@@ -1,0 +1,34 @@
+id: 51790ebf-ac47-4dc1-a43d-249995b4a777
+name: "@puddleworks/amp-box-schedules-recipe"
+description: >-
+  Answer "amp box schedules" for amp-box: each Amp Box with its run schedule,
+  or none, without calling any model. It runs `run` with no inputs, which only
+  reads. Built for Capture request 0d35eca4-3f37-4f7e-9a8f-3bb5f92befc1 (#314,
+  version 1).
+version: 1
+tags:
+  maxReruns: "3"
+  maxWallClock: "1m"
+  puddlerouterRecipe: '{"id":"amp-box-schedules","extension":"@puddleworks/amp-box","pattern":"^(?:amp box schedules)(?: ?[?.!]+)?$","dataName":"result","inputs":{},"each":{"path":"items","line":"{box}: {schedule}"},"template":"Your Amp Boxes and their run schedules:\n{lines}","empty":"No Amp Boxes found.","source":{"url":"https://github.com/puddle-works/amp-box/blob/main/spec/requests/0d35eca4-3f37-4f7e-9a8f-3bb5f92befc1/outcome-spec.v1.json","version":1}}'
+
+inputs:
+  type: object
+  properties: {}
+  required: []
+
+jobs:
+  - name: main
+    description: "Run amp-box once, reading only, for \"amp box schedules\"."
+    dependsOn: []
+    weight: 0
+    steps:
+      - name: run
+        description: "Each Amp Box with its run schedule, or none."
+        dependsOn: []
+        weight: 0
+        allowFailure: false
+        task:
+          type: model_method
+          modelIdOrName: amp-box-model
+          methodName: run
+          inputs: {}

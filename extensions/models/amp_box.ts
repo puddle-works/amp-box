@@ -5,9 +5,13 @@
  *
  * Output: Each Amp Box with its status (running or stopped), size, schedule, deployments with their deployed commit, and projected 30-day cost worked out from its size, schedule and running state (a stopped box costs $0), and the total; "No Amp boxes available" when there are none. When an action input is given, also what that action did and the box or deployment status read back. Log lines are shown in the run log only and never stored.
  *
+ * Version 2 (Capture request 0d35eca4-3f37-4f7e-9a8f-3bb5f92befc1, #314) adds
+ * each box's run schedule to the listing and, only for a box a run names and
+ * only with `approve: true`, sets or clears it and reads it back (ADR 0002).
+ *
  * Out of scope:
  * - Creating, deleting or resizing boxes
- * - Changing a box's daily run schedule or custom domains
+ * - Custom domains
  * - Managing deployment secrets
  * - Bulk-archiving Amp threads (#121)
  *
@@ -46,6 +50,27 @@ export const RunArgsSchema = z.object({
   ),
   checkout: z.string().default("").describe(
     "Absolute path of the git checkout to deploy from; a deploy without it is refused.",
+  ),
+  schedule: z.string().default("").describe(
+    "A box as namespace/box whose run schedule to set or clear, then read back; empty for none.",
+  ),
+  scheduleOn: z.string().default("").describe(
+    "With schedule: the local time the box starts each day, as HH:MM.",
+  ),
+  scheduleOff: z.string().default("").describe(
+    "With schedule: the local time the box stops each day, as HH:MM; earlier than scheduleOn runs overnight.",
+  ),
+  scheduleDays: z.string().default("").describe(
+    "With schedule: the weekdays the window starts on, such as mon-fri or sat,sun; empty for every day.",
+  ),
+  scheduleTz: z.string().default("").describe(
+    "With schedule: the IANA time zone of scheduleOn and scheduleOff, such as Europe/London.",
+  ),
+  scheduleClear: z.boolean().default(false).describe(
+    "With schedule: remove its schedule, so it runs all the time.",
+  ),
+  approve: z.boolean().default(false).describe(
+    "Make the schedule change named by schedule. Without it, the run only says what it would change.",
   ),
 });
 /** The inputs of one run. */
@@ -99,12 +124,44 @@ export type Amp = (
   opts?: { cwd?: string },
 ) => Promise<AmpResult>;
 
+/** The variables a narrow amp call gets, when they are set. */
+export const NARROW_ENV = [
+  "PATH",
+  "HOME",
+  "XDG_CONFIG_HOME",
+  "XDG_DATA_HOME",
+  "XDG_CACHE_HOME",
+  "XDG_STATE_HOME",
+] as const;
+
+/**
+ * The environment one amp call runs with: the one place this is decided
+ * (ADR 0004, Proposed on Q314-CRED). Reading (`list`, `show`,
+ * `deployments`) and the schedule change get only PATH, HOME and the XDG
+ * folders, so amp signs in from its own saved sign-in and no token variable
+ * reaches it. deploy, exec (restart and logs) and stop keep version 1's
+ * whole environment. Null means the whole environment.
+ */
+export function ampEnvFor(
+  args: string[],
+  from: Record<string, string> = Deno.env.toObject(),
+): Record<string, string> | null {
+  const narrow = args[0] === "boxes" &&
+    ["list", "show", "deployments", "schedule"].includes(args[1]);
+  if (!narrow) return null;
+  const env: Record<string, string> = {};
+  for (const k of NARROW_ENV) if (from[k] !== undefined) env[k] = from[k];
+  return env;
+}
+
 /** The real `amp` CLI, signed in as whoever runs swamp. */
 export const realAmp: Amp = async (args, opts) => {
+  const env = ampEnvFor(args);
   // swamp-quality-ignore deno-command: driving the amp CLI is the purpose of this extension; arguments are passed as an array, never through a shell
   const out = await new Deno.Command("amp", {
     args,
     cwd: opts?.cwd,
+    ...(env ? { clearEnv: true, env } : {}),
     stdout: "piped",
     stderr: "piped",
   }).output();
@@ -167,63 +224,24 @@ async function callJson(amp: Amp, args: string[]): Promise<unknown> {
 type Raw = Record<string, unknown>;
 const str = (v: unknown): string | null => typeof v === "string" ? v : null;
 
-function minutes(hhmm: string): number | null {
-  const m = HHMM.exec(hhmm);
-  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
-}
-
-/** Days a schedule runs on, from `["mon","wed"]` or `"mon-fri"` or `"sat,sun"`. */
-function scheduleDays(days: unknown): string[] | null {
-  if (days === undefined || days === null) return WEEKDAYS;
-  const parts = Array.isArray(days)
-    ? days
-    : typeof days === "string"
-    ? days.split(",")
-    : null;
-  if (!parts) return null;
-  const out = new Set<string>();
-  for (const part of parts) {
-    if (typeof part !== "string") return null;
-    const [from, to] = part.trim().toLowerCase().split("-");
-    const a = WEEKDAYS.indexOf(from);
-    const b = to === undefined ? a : WEEKDAYS.indexOf(to);
-    if (a < 0 || b < 0) return null;
-    for (let i = a;; i = (i + 1) % 7) {
-      out.add(WEEKDAYS[i]);
-      if (i === b) break;
-    }
-  }
-  return WEEKDAYS.filter((d) => out.has(d));
-}
-
-/** A schedule's daily window and days, or null when it can't be read. */
-export function readSchedule(
-  schedule: unknown,
-): { start: string; stop: string; days: string[]; text: string } | null {
-  if (typeof schedule !== "object" || schedule === null) return null;
-  const s = schedule as Raw;
-  const start = str(s.start) ?? str(s.on);
-  const stop = str(s.stop) ?? str(s.off);
-  const days = scheduleDays(s.days);
-  if (!start || !stop || !days || days.length === 0) return null;
-  const a = minutes(start);
-  const b = minutes(stop);
-  if (a === null || b === null || a === b) return null;
-  const zone = str(s.timeZone) ?? str(s.time_zone) ?? str(s.tz);
-  const when = days.length === 7 ? "daily" : days.join(",");
-  return {
-    start,
-    stop,
-    days,
-    text: `${start}-${stop} ${when}${zone ? ` ${zone}` : ""}`,
-  };
+/**
+ * How the listing shows a box's schedule: "none" for `null`, else "schedule
+ * unreadable", also when the field is missing, since every sample has it.
+ *
+ * No sample of a box with a schedule has been seen: every box in the samples
+ * of `amp boxes list` and `show` had `schedule: null`. So a schedule that
+ * isn't null can't be read until a real sample shows its shape (ADR 0003).
+ * This is the one place to teach it.
+ */
+export function scheduleText(schedule: unknown): string {
+  return schedule === null ? "none" : "schedule unreadable";
 }
 
 /**
- * Projected US dollars for 30 days: the size's price, or its share under a
- * schedule. A box its schedule stopped keeps its share, since the schedule
- * starts it again; a box stopped for any other reason costs $0, as agreed.
- * Null when it can't be told.
+ * Projected US dollars for 30 days: the size's price for a box that runs all
+ * the time, $0 for one stopped for any reason but its schedule, as agreed.
+ * Null when it can't be told, including any box with a schedule, since a
+ * schedule can't be read yet (ADR 0003).
  */
 export function projectedCost(
   size: string,
@@ -233,12 +251,7 @@ export function projectedCost(
   const price = PRICE_PER_30_DAYS[size];
   if (price === undefined) return null;
   if (stoppedReason !== null && stoppedReason !== "schedule") return 0;
-  if (schedule === null || schedule === undefined) return price;
-  const window = readSchedule(schedule);
-  if (!window) return null;
-  const hours =
-    ((minutes(window.stop)! - minutes(window.start)! + 1440) % 1440) / 60;
-  return price * (hours / 24) * (window.days.length / 7);
+  return schedule === null ? price : null;
 }
 
 const usd = (n: number): string => `$${n.toFixed(2)}`;
@@ -272,9 +285,7 @@ export async function run(
       await callJson(amp, ["boxes", "deployments", box]),
     );
     const projectedUsd = projectedCost(size, b.schedule, stoppedReason);
-    const schedule = b.schedule === null || b.schedule === undefined
-      ? "always on"
-      : readSchedule(b.schedule)?.text ?? "schedule unreadable";
+    const schedule = scheduleText(b.schedule);
     return {
       box,
       status: stoppedReason === null ? "running" : "stopped",
@@ -373,9 +384,11 @@ async function showLogs(
 
 /**
  * Does what the inputs ask, only when an input names a box or deployment:
- * deploy, restart, show logs, stop, in that order. Every target is checked
- * before anything runs. Returns one line per action; log lines go to `show`
- * and are never returned.
+ * deploy, restart, show logs, stop, then a schedule change, in that order.
+ * Every target is checked before anything runs. The schedule change happens
+ * only with `approve: true`; without it the line says what it would change.
+ * Returns one line per action; log lines go to `show` and are never
+ * returned.
  */
 export async function act(
   args: RunArgs,
@@ -390,6 +403,7 @@ export async function act(
   if (args.stop && !BOX.test(args.stop)) {
     throw new Error("stop must be a box as namespace/box");
   }
+  const schedule = scheduleChange(args);
   if (deploy) {
     if (!args.checkout.startsWith("/")) {
       throw new Error(
@@ -405,6 +419,7 @@ export async function act(
   const actions: string[] = [];
   try {
     await doActions(args, amp, show, actions, { deploy, restart, logs, lines });
+    if (schedule) await changeSchedule(amp, schedule, args.approve, actions);
   } catch (e) {
     const done = actions.length
       ? ` (done before it: ${actions.join("; ")})`
@@ -492,6 +507,113 @@ async function doActions(
   }
 }
 
+/** A schedule change a run asks for, checked before anything runs. */
+export interface ScheduleChange {
+  box: string;
+  /** The `amp boxes schedule` options, after the box. */
+  flags: string[];
+  /** In words, such as "08:00-18:00 mon-fri Europe/London" or "none". */
+  text: string;
+}
+
+const DAY = `(?:${WEEKDAYS.join("|")})`;
+const DAYS = new RegExp(`^${DAY}(?:-${DAY})?(?:,${DAY}(?:-${DAY})?)*$`);
+/** An IANA zone such as Europe/London or America/Argentina/Buenos_Aires, or UTC. */
+const ZONE = /^(?:UTC|[A-Z][A-Za-z_]+(?:\/[A-Z][A-Za-z0-9_+-]*){1,2})$/;
+
+/**
+ * The schedule change the inputs ask for, or null when they ask for none.
+ * Any schedule input without `schedule` naming a box is refused, so nothing
+ * changes by accident (AC4).
+ */
+export function scheduleChange(args: RunArgs): ScheduleChange | null {
+  const given = args.scheduleOn || args.scheduleOff || args.scheduleDays ||
+    args.scheduleTz || args.scheduleClear;
+  if (!args.schedule) {
+    if (given) {
+      throw new Error(
+        "scheduleOn, scheduleOff, scheduleDays, scheduleTz and scheduleClear need schedule, the box as namespace/box",
+      );
+    }
+    return null;
+  }
+  if (!BOX.test(args.schedule)) {
+    throw new Error("schedule must be a box as namespace/box");
+  }
+  if (args.scheduleClear) {
+    if (
+      args.scheduleOn || args.scheduleOff || args.scheduleDays ||
+      args.scheduleTz
+    ) {
+      throw new Error("scheduleClear can't be given with a new schedule");
+    }
+    return { box: args.schedule, flags: ["--clear"], text: "none" };
+  }
+  if (!HHMM.test(args.scheduleOn) || !HHMM.test(args.scheduleOff)) {
+    throw new Error(
+      "a schedule needs scheduleOn and scheduleOff as HH:MM, or scheduleClear",
+    );
+  }
+  if (args.scheduleOn === args.scheduleOff) {
+    throw new Error("scheduleOn and scheduleOff must differ");
+  }
+  if (!ZONE.test(args.scheduleTz)) {
+    throw new Error(
+      "a schedule needs scheduleTz, an IANA time zone such as Europe/London",
+    );
+  }
+  const days = args.scheduleDays.toLowerCase();
+  if (days && !DAYS.test(days)) {
+    throw new Error("scheduleDays must be weekdays such as mon-fri or sat,sun");
+  }
+  return {
+    box: args.schedule,
+    flags: [
+      "--on",
+      args.scheduleOn,
+      "--off",
+      args.scheduleOff,
+      ...(days ? ["--days", days] : []),
+      "--tz",
+      args.scheduleTz,
+    ],
+    text: `${args.scheduleOn}-${args.scheduleOff} ${
+      days || "daily"
+    } ${args.scheduleTz}`,
+  };
+}
+
+/** The box's schedule as the listing shows it, read with `amp boxes show`. */
+async function scheduleOf(amp: Amp, box: string): Promise<string> {
+  const shown = await callJson(amp, ["boxes", "show", box]) as Raw | null;
+  return scheduleText(shown?.schedule);
+}
+
+/**
+ * Sets or clears one box's schedule, only with approval, and records its
+ * schedule before and after. Without approval it reads the box and says what
+ * it would change, changing nothing.
+ */
+async function changeSchedule(
+  amp: Amp,
+  c: ScheduleChange,
+  approve: boolean,
+  actions: string[],
+): Promise<void> {
+  const before = await scheduleOf(amp, c.box);
+  if (!approve) {
+    actions.push(
+      `Would set ${c.box}'s schedule to ${c.text} (now ${before}); nothing changed. Run again with approve: true to change it`,
+    );
+    return;
+  }
+  await call(amp, ["boxes", "schedule", c.box, ...c.flags]);
+  const after = await scheduleOf(amp, c.box);
+  actions.push(
+    `Set ${c.box}'s schedule to ${c.text}: before ${before}; read back ${after}`,
+  );
+}
+
 /** What the run method calls. Tests swap `run` here to check the wiring without the real behaviour. */
 export const behaviour = { run, act, amp: realAmp };
 
@@ -507,7 +629,7 @@ interface MethodContext {
 /** The `@puddleworks/amp-box` model: one `run` method that writes one result. */
 export const model = {
   type: "@puddleworks/amp-box",
-  version: "2026.12.09.1",
+  version: "2026.12.23.1",
   globalArguments: GlobalArgsSchema,
   resources: {
     result: {

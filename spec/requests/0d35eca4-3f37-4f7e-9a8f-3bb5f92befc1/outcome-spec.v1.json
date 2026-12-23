@@ -1,0 +1,104 @@
+{
+  "format": "puddleworks.dev/outcome-spec/v1",
+  "request": {
+    "id": "0d35eca4-3f37-4f7e-9a8f-3bb5f92befc1",
+    "title": "Amp Box deploy, inventory, stop and schedule",
+    "initialDescription": "Lists Boxes with state and cost, deploys saved targets with health checks, stops running Boxes and sets run schedules.\n\nDredge found this in 4 agent sessions (Amp) and suggests a behavior named @puddleworks/amp-box-control. Scores out of 10: swampability 7.8, fun 4.7, enterprisiness 6.2. Both operate on the same Amp Boxes through amp boxes commands and record per-target state..\n\nAmp (6):\n- https://ampcode.com/threads/T-01a209ca-815f-759f-9466-3300b5155041\n- https://ampcode.com/threads/T-01a241fc-9069-7108-8935-976bb65cc547\n- https://ampcode.com/threads/T-01a24551-a56b-7368-9360-64959cde34e0\n- https://ampcode.com/threads/T-01a21c4d-ee44-7055-bb1a-f9e6e6dd7990\n- https://ampcode.com/threads/T-01a21c4d-ee44-7055-bb1a-f9e6e6dd7990\n- https://ampcode.com/threads/T-01a21c4d-ee44-7055-bb1a-f9e6e6dd7990",
+    "currentProcess": "Redacted in this copy: it named real Boxes, deployments and their URLs. The custodian's spec view (sha256 df9009ca305ea4a0eab4c27cffa8241870522aa753002f55faa29419dc2d1648) holds it. Nothing else differs, and the specification and its hash are unchanged.",
+    "url": "http://127.0.0.1:3002/requests/0d35eca4-3f37-4f7e-9a8f-3bb5f92befc1"
+  },
+  "specification": {
+    "version": 1,
+    "kind": "app",
+    "problemStatement": "@puddleworks/amp-box (#88) lists, deploys, restarts and stops my Amp Boxes, but not their run schedules. I set and clear box schedules by hand with manage_amp set-schedule and clear-schedule, then list them to check, which four sessions did.",
+    "desiredOutcome": "A new version of @puddleworks/amp-box that also reports each box's run schedule (start and stop times, days and time zone) and, only when a run names a box, sets or clears its schedule and reads it back. Its existing list answer gains the schedule. A recipe answers \"amp box schedules\" without calling a model.",
+    "scope": {
+      "in": [
+        "Reporting each box's run schedule in amp-box's listing",
+        "Only for a named box: setting start and stop times, days and time zone",
+        "Only for a named box: clearing its schedule",
+        "Reading the schedule back after each change"
+      ],
+      "out": [
+        "Everything amp-box already does",
+        "Schedules for anything other than Boxes"
+      ]
+    },
+    "constraints": [
+      "Changes nothing unless a run names a box and a schedule change",
+      "Answered without calling any model"
+    ],
+    "assumptions": [
+      "The amp CLI is signed in as the boxes' owner"
+    ],
+    "acceptanceCriteria": [
+      {
+        "id": "AC1",
+        "text": "The listing shows each box's schedule, or none"
+      },
+      {
+        "id": "AC2",
+        "text": "Setting a schedule on a named box changes only that box, and the read-back shows it"
+      },
+      {
+        "id": "AC3",
+        "text": "Clearing a named box's schedule leaves it with none, read back"
+      },
+      {
+        "id": "AC4",
+        "text": "Without a named box, no schedule changes"
+      },
+      {
+        "id": "AC5",
+        "text": "Asked \"amp box schedules\", it answers each box's schedule"
+      }
+    ],
+    "recipe": {
+      "examples": [
+        {
+          "phrase": "amp box schedules",
+          "answer": "Each Amp Box with its run schedule, or none."
+        }
+      ],
+      "pieces": [],
+      "whenEmpty": "No Amp Boxes found.",
+      "candidateExtensions": []
+    },
+    "effects": {
+      "kind": "write",
+      "changes": [
+        "Only for a named box: sets or clears its run schedule"
+      ]
+    },
+    "risk": "medium",
+    "complexity": "small",
+    "security": [
+      "It acts only on the box a run names",
+      "It needs no credentials beyond the signed-in amp CLI"
+    ],
+    "approvers": [
+      "Nobody else for the spec. Building needs the portfolio manager's admission, and any publish needs Mark's own approval."
+    ],
+    "environment": "Mark's Mac or an orb, with the amp CLI signed in",
+    "operationalExpectations": [
+      "Each change is recorded with before and after",
+      "Stopping or starting a box on schedule changes cost, which the listing's projected cost shows",
+      "Mark looks after it"
+    ]
+  },
+  "agreement": {
+    "agreedBy": {
+      "name": "Mark Ellens"
+    },
+    "agreedAt": "2026-12-22T19:08:26.348Z",
+    "specHash": "1f987aa772fbd1c49898b5a903eca284bb8ae3916874948fd58bafb6b9f088a1"
+  },
+  "participants": [
+    {
+      "role": "outcome_owner",
+      "name": "Mark Ellens"
+    }
+  ],
+  "openQuestions": [],
+  "exportedAt": "2026-12-22T19:08:26.348Z"
+}
