@@ -182,4 +182,7 @@ $DENO test --allow-read extensions/models/
 
 CI (`.github/workflows/ci.yml`) runs the tests and a publish dry run. The
 dry run needs two repository secrets, `SWAMP_API_KEY` and
-`SWAMP_SIGNIN_TOKEN`: `swamp auth token create` prints both.
+`SWAMP_SIGNIN_TOKEN`. `SWAMP_API_KEY` can be a scoped API token from
+`swamp auth token create --collective <collective> --scopes <scopes>`; see
+`swamp auth token create --help` for the scopes. That command creates an API
+token only; this README doesn't say where `SWAMP_SIGNIN_TOKEN` comes from.
