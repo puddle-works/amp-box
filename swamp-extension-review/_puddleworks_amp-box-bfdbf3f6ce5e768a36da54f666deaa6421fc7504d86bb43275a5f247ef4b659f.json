@@ -1,0 +1,82 @@
+{
+  "extension": "@puddleworks/amp-box",
+  "version": "2026.12.23.1",
+  "reviewedAt": "2026-12-24T00:25:56Z",
+  "dimensions": [
+    {
+      "id": "credentials-secrets",
+      "verdict": "pass",
+      "note": "Delta review of b991cf4 (df5d0e5..b991cf4, version 2026.12.23.1, public, contentHash bfdbf3f6...4b659f), after rev314-df5d0e5. The diff touches only CLAUDE.md, README.md, extensions/models/amp_box_test.ts, scripts/mutate.py and the two cost recipes' puddlerouterRecipe tag (6 files, +18/-7); amp_box.ts, the spec copies and the manifest are unchanged. No code change. git-history-secrets 2026.12.17.2 (published, throwaway swamp repo, env sign-in only, run under unshare -rn) on a fresh clone at b991cf4: workflow run d19cfc12-2f8b-4281-a908-9a68c3c5a83f, result data 00b38e07-131c-47ae-a2a4-1b66e89b42a5, clean, 25 of 25 commits read (= rev-list --all), not shallow, not partial, 0 findings. Added lines: 0 token shapes, emails, home paths or loopback addresses. Match-only scans of both dry runs, the registry calls, the recipes pull and every ghs output: 0 matches of either sign-in value."
+    },
+    {
+      "id": "logging-quality",
+      "verdict": "pass",
+      "note": "Delta review of b991cf4 (df5d0e5..b991cf4, version 2026.12.23.1, public, contentHash bfdbf3f6...4b659f), after rev314-df5d0e5. The diff touches only CLAUDE.md, README.md, extensions/models/amp_box_test.ts, scripts/mutate.py and the two cost recipes' puddlerouterRecipe tag (6 files, +18/-7); amp_box.ts, the spec copies and the manifest are unchanged. Unchanged since df5d0e5."
+    },
+    {
+      "id": "error-handling",
+      "verdict": "pass",
+      "note": "Delta review of b991cf4 (df5d0e5..b991cf4, version 2026.12.23.1, public, contentHash bfdbf3f6...4b659f), after rev314-df5d0e5. The diff touches only CLAUDE.md, README.md, extensions/models/amp_box_test.ts, scripts/mutate.py and the two cost recipes' puddlerouterRecipe tag (6 files, +18/-7); amp_box.ts, the spec copies and the manifest are unchanged. Unchanged code. The non-JSON path (amp_box.ts:237) is now pinned by test 'review H2: amp printing something that isn't JSON fails, never an empty list' (amp_box_test.ts:207-210)."
+    },
+    {
+      "id": "testing-completeness",
+      "verdict": "pass",
+      "note": "Delta review of b991cf4 (df5d0e5..b991cf4, version 2026.12.23.1, public, contentHash bfdbf3f6...4b659f), after rev314-df5d0e5. The diff touches only CLAUDE.md, README.md, extensions/models/amp_box_test.ts, scripts/mutate.py and the two cost recipes' puddlerouterRecipe tag (6 files, +18/-7); amp_box.ts, the spec copies and the manifest are unchanged. H1 and H2 fixed. 40 passed, 0 failed (deno 2.9.9 test --allow-read --cached-only, env -i, user+net+mount+pid namespaces, refusing stand-ins for swamp/gh/hc/amp/curl/wget first on PATH). deno check and lint clean; deno fmt --check flags the same 3 files as at df5d0e5 (CLAUDE.md, README.md, v1's amp_box_test.ts), so nothing new. Builder scripts/mutate.py: 32/32 caught, including H1, H1b and H2. Reviewer mutants 9/9 caught: data name latest, Latest, lAtEsT and results (H1 test); non-JSON read as [], read as {}, generic message, raw SyntaxError, and [] only for boxes list (H2 test). With the name assertion removed, the stand-in alone refuses latest/Latest/LATEST/lAtEsT with 'reserved name ...' (amp_box_test.ts:98-102, /^latest$/i)."
+    },
+    {
+      "id": "idempotency-resilience",
+      "verdict": "pass",
+      "note": "Delta review of b991cf4 (df5d0e5..b991cf4, version 2026.12.23.1, public, contentHash bfdbf3f6...4b659f), after rev314-df5d0e5. The diff touches only CLAUDE.md, README.md, extensions/models/amp_box_test.ts, scripts/mutate.py and the two cost recipes' puddlerouterRecipe tag (6 files, +18/-7); amp_box.ts, the spec copies and the manifest are unchanged. Unchanged since df5d0e5."
+    },
+    {
+      "id": "api-contracts",
+      "verdict": "pass",
+      "note": "Delta review of b991cf4 (df5d0e5..b991cf4, version 2026.12.23.1, public, contentHash bfdbf3f6...4b659f), after rev314-df5d0e5. The diff touches only CLAUDE.md, README.md, extensions/models/amp_box_test.ts, scripts/mutate.py and the two cost recipes' puddlerouterRecipe tag (6 files, +18/-7); amp_box.ts, the spec copies and the manifest are unchanged. Unchanged argv shapes. Registry: dry run version-exists passed and GET .../amp-box@2026.12.23.1 returned 404; extension info latestVersion 2026.12.09.1, no 2026.12.23.1 anywhere in the info output; extension version currentPublished 2026.12.09.1 (nextVersion now 2026.12.24.1 by date, informational only)."
+    },
+    {
+      "id": "resource-management",
+      "verdict": "pass",
+      "note": "Delta review of b991cf4 (df5d0e5..b991cf4, version 2026.12.23.1, public, contentHash bfdbf3f6...4b659f), after rev314-df5d0e5. The diff touches only CLAUDE.md, README.md, extensions/models/amp_box_test.ts, scripts/mutate.py and the two cost recipes' puddlerouterRecipe tag (6 files, +18/-7); amp_box.ts, the spec copies and the manifest are unchanged. Unchanged since df5d0e5."
+    },
+    {
+      "id": "published-surface-hygiene",
+      "verdict": "issue",
+      "note": "Delta review of b991cf4 (df5d0e5..b991cf4, version 2026.12.23.1, public, contentHash bfdbf3f6...4b659f), after rev314-df5d0e5. The diff touches only CLAUDE.md, README.md, extensions/models/amp_box_test.ts, scripts/mutate.py and the two cost recipes' puddlerouterRecipe tag (6 files, +18/-7); amp_box.ts, the spec copies and the manifest are unchanged. H3 and H4 fixed: README.md:118 and CLAUDE.md:87 cite the Capture request ID with no link; both cost recipes no longer carry source; CLAUDE.md:66 says VISIBILITY=public, matching manifest.yaml:7 and ci.yml:30. Archive (dry run resolved list, 18,536 B): models/amp_box.ts (bundled), the four workflow-amp-box*.yaml files, README.md, LICENSE, amp-box.app-definition.json and the manifest; no spec/, docs/, CLAUDE.md, tests or review files. Grep of those files plus the bundle swamp built: 0 for 127.0.0.1, localhost, [::1], 0.0.0.0, private ranges, file://, /home/, /Users/, /root/, /tmp/, ~/; 0 emails. The 127.0.0.1 links remain only in spec/ (app-spec.json:88, three request copies) and an old committed review file, none packaged. New low I1 (pre-existing, outside the delta): workflows/workflow-amp-box-schedules-recipe.yaml:12 source.url points at https://github.com/puddle-works/amp-box/blob/main/spec/requests/0d35eca4-.../outcome-spec.v1.json, which is not on main (main is 8b51a1f, v1), so a public reader gets a 404 until v2 merges. Fix: pin the link to a commit that holds the file, or merge to main before publishing."
+    },
+    {
+      "id": "schema-strictness",
+      "verdict": "pass",
+      "note": "Delta review of b991cf4 (df5d0e5..b991cf4, version 2026.12.23.1, public, contentHash bfdbf3f6...4b659f), after rev314-df5d0e5. The diff touches only CLAUDE.md, README.md, extensions/models/amp_box_test.ts, scripts/mutate.py and the two cost recipes' puddlerouterRecipe tag (6 files, +18/-7); amp_box.ts, the spec copies and the manifest are unchanged. Unchanged since df5d0e5."
+    },
+    {
+      "id": "lifetime-gc",
+      "verdict": "pass",
+      "note": "Delta review of b991cf4 (df5d0e5..b991cf4, version 2026.12.23.1, public, contentHash bfdbf3f6...4b659f), after rev314-df5d0e5. The diff touches only CLAUDE.md, README.md, extensions/models/amp_box_test.ts, scripts/mutate.py and the two cost recipes' puddlerouterRecipe tag (6 files, +18/-7); amp_box.ts, the spec copies and the manifest are unchanged. Unchanged: one resource, result, lifetime infinite, garbageCollection 20."
+    },
+    {
+      "id": "crud-completeness",
+      "verdict": "pass",
+      "note": "Delta review of b991cf4 (df5d0e5..b991cf4, version 2026.12.23.1, public, contentHash bfdbf3f6...4b659f), after rev314-df5d0e5. The diff touches only CLAUDE.md, README.md, extensions/models/amp_box_test.ts, scripts/mutate.py and the two cost recipes' puddlerouterRecipe tag (6 files, +18/-7); amp_box.ts, the spec copies and the manifest are unchanged. Unchanged since df5d0e5."
+    },
+    {
+      "id": "preflight-checks",
+      "verdict": "pass",
+      "note": "Delta review of b991cf4 (df5d0e5..b991cf4, version 2026.12.23.1, public, contentHash bfdbf3f6...4b659f), after rev314-df5d0e5. The diff touches only CLAUDE.md, README.md, extensions/models/amp_box_test.ts, scripts/mutate.py and the two cost recipes' puddlerouterRecipe tag (6 files, +18/-7); amp_box.ts, the spec copies and the manifest are unchanged. Unchanged since df5d0e5."
+    },
+    {
+      "id": "instance-names",
+      "verdict": "pass",
+      "note": "Delta review of b991cf4 (df5d0e5..b991cf4, version 2026.12.23.1, public, contentHash bfdbf3f6...4b659f), after rev314-df5d0e5. The diff touches only CLAUDE.md, README.md, extensions/models/amp_box_test.ts, scripts/mutate.py and the two cost recipes' puddlerouterRecipe tag (6 files, +18/-7); amp_box.ts, the spec copies and the manifest are unchanged. amp-box-model, unchanged. The only writeResource name is the literal 'result' (amp_box.ts:699), now asserted by the test; no createFileWriter; no computed or reserved name. The tests' stand-in store refuses latest in any case."
+    },
+    {
+      "id": "data-access",
+      "verdict": "pass",
+      "note": "Delta review of b991cf4 (df5d0e5..b991cf4, version 2026.12.23.1, public, contentHash bfdbf3f6...4b659f), after rev314-df5d0e5. The diff touches only CLAUDE.md, README.md, extensions/models/amp_box_test.ts, scripts/mutate.py and the two cost recipes' puddlerouterRecipe tag (6 files, +18/-7); amp_box.ts, the spec copies and the manifest are unchanged. All three recipes loaded through the real published @puddleworks/recipes 2026.12.22.1 (latest), pulled read-only into a throwaway swamp repo and imported in an offline deno process: recipeFromWorkflow ok and parseRecipe ok with no note for each; the two cost recipes have source null, the schedules recipe keeps its https source. 'list my amp boxes with cost' -> amp-box, 'which amp boxes are running' -> amp-box-running (argv --input runningOnly=true), 'amp box schedules' -> amp-box-schedules; each rendered end to end through runRecipe from the real model execute (fake amp seam), for two boxes and for none (agreed empty answers). Near misses do not match."
+    },
+    {
+      "id": "version-upgrades",
+      "verdict": "pass",
+      "note": "Delta review of b991cf4 (df5d0e5..b991cf4, version 2026.12.23.1, public, contentHash bfdbf3f6...4b659f), after rev314-df5d0e5. The diff touches only CLAUDE.md, README.md, extensions/models/amp_box_test.ts, scripts/mutate.py and the two cost recipes' puddlerouterRecipe tag (6 files, +18/-7); amp_box.ts, the spec copies and the manifest are unchanged. Unchanged: model and manifest 2026.12.23.1, no-op upgrades entry; dry run gave no versionDrift or versionBumpUpgrade warning."
+    }
+  ]
+}
