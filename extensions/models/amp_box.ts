@@ -662,13 +662,19 @@ interface MethodContext {
 /** The `@puddleworks/amp-box` model: one `run` method that writes one result. */
 export const model = {
   type: "@puddleworks/amp-box",
-  version: "2026.12.23.1",
+  version: "2026.12.24.1",
   globalArguments: GlobalArgsSchema,
   upgrades: [
     {
       toVersion: "2026.12.23.1",
       description:
         "Adds the run schedule inputs (schedule, scheduleOn, scheduleOff, scheduleDays, scheduleTz, scheduleClear, approve), all defaulted; no setting changes",
+      upgradeAttributes: (old: Record<string, unknown>) => old,
+    },
+    {
+      toVersion: "2026.12.24.1",
+      description:
+        "Fixes the README's schedule example to `swamp behavior run`; no setting or input changes",
       upgradeAttributes: (old: Record<string, unknown>) => old,
     },
   ],

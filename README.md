@@ -77,7 +77,7 @@ To set a schedule, name the box and give the start and stop times and the time
 zone, plus the weekdays if not every day:
 
 ```sh
-swamp model run amp-box-model run \
+swamp behavior run amp-box-model run \
   --input schedule=<namespace>/<box> --input scheduleOn=08:00 \
   --input scheduleOff=18:00 --input scheduleDays=mon-fri \
   --input scheduleTz=Europe/London
