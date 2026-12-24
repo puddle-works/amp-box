@@ -1,6 +1,6 @@
 manifestVersion: 1
 name: "@puddleworks/amp-box"
-version: "2026.12.24.2"
+version: "2026.12.24.3"
 description: "Report my Amp Boxes with their status, run schedule, deployments, deployed commit and projected 30-day cost, and, only when an input names a box or deployment, deploy to it, restart its services or stop it, then read the result back. Only for a named box and with approve, set or clear its run schedule and read it back. Answers \"amp box schedules\" without calling a model."
 repository: "https://github.com/puddle-works/amp-box"
 license: MIT

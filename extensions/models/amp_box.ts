@@ -662,7 +662,7 @@ interface MethodContext {
 /** The `@puddleworks/amp-box` model: one `run` method that writes one result. */
 export const model = {
   type: "@puddleworks/amp-box",
-  version: "2026.12.24.2",
+  version: "2026.12.24.3",
   globalArguments: GlobalArgsSchema,
   upgrades: [
     {
@@ -681,6 +681,11 @@ export const model = {
       toVersion: "2026.12.24.2",
       description:
         "Fixes the README's create command to `swamp behavior create`; no setting or input changes",
+      upgradeAttributes: (old: Record<string, unknown>) => old,
+    },
+    {
+      toVersion: "2026.12.24.3",
+      description: "Only the tests changed; no setting or input changes",
       upgradeAttributes: (old: Record<string, unknown>) => old,
     },
   ],
