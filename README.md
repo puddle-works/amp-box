@@ -106,7 +106,7 @@ stderr in its run logs.
 - "amp box schedules" (version 2): each box with its run schedule, or none;
   "No Amp Boxes found." when there are none. It only reads.
 
-All three need the amp CLI installed and signed in, and the model instance
+All three need the amp CLI installed and signed in, and the behavior instance
 `amp-box-model`. The extension can make changes, so puddlerouter asks before
 it runs any of them.
 
@@ -160,10 +160,10 @@ mutation check: every mutant must be caught.
   `workflows/workflow-amp-box.yaml`
 - Delivery method: `packaged_script`
 
-Create the model instance the workflow runs:
+Create the behavior instance the workflow runs:
 
 ```bash
-swamp model create @puddleworks/amp-box amp-box-model
+swamp behavior create @puddleworks/amp-box amp-box-model
 ```
 
 Run it:

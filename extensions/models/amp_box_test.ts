@@ -416,3 +416,40 @@ Deno.test("a failed CLI call fails with the CLI's first stderr line", async () =
   const amp: Amp = () => Promise.resolve({ code: 1, stdout: "", stderr: "Not signed in\nmore\n" });
   await assertRejects(() => run(args(), SETTINGS, amp), Error, "Not signed in");
 });
+
+// Review L1 (rev314-3c8057a): the manifest, the model and its last upgrade
+// step name the same version, and every upgrade step keeps an instance's
+// settings exactly as they are.
+Deno.test("the manifest, model and last upgrade step name one version, and every upgrade step changes no setting", async () => {
+  const manifest = await Deno.readTextFile(
+    new URL("../../manifest.yaml", import.meta.url),
+  );
+  const version = manifest.match(/^version: "([^"]+)"$/m)?.[1];
+  const steps = model.upgrades.map((u) => u.toVersion);
+  assertEquals([version, model.version], [steps.at(-1), steps.at(-1)]);
+  assertEquals(steps, [...steps].sort(), "upgrade steps run oldest first");
+  const settings = {
+    amp: "canary-amp",
+    nested: { keep: ["a", "b"] },
+    count: 3,
+  };
+  for (const u of model.upgrades) {
+    assertEquals(
+      u.upgradeAttributes(structuredClone(settings)),
+      settings,
+      u.toVersion,
+    );
+  }
+});
+
+// The README tells users to create and run the instance with the
+// `swamp behavior` spelling throughout, as the rest of swamp's docs do.
+Deno.test("the README uses swamp behavior, not swamp model, for every command", async () => {
+  const readme = await Deno.readTextFile(
+    new URL("../../README.md", import.meta.url),
+  );
+  assertEquals(
+    readme.split("\n").filter((l) => /\bswamp model\b/.test(l)),
+    [],
+  );
+});
