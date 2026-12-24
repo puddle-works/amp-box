@@ -91,11 +91,13 @@ Deno.test("run arguments reject values of the wrong type", () => {
 Deno.test("run writes one result resource with the arguments it ran with", async () => {
   using runStub = stub(behaviour, "run", () => Promise.resolve([]));
   const args = RunArgsSchema.parse(REQUIRED);
-  const writes: Array<{ specName: string; data: Record<string, unknown> }> = [];
+  const writes: Array<{ specName: string; name: string; data: Record<string, unknown> }> = [];
   const out = await model.methods.run.execute(args, {
     globalArgs: SETTINGS,
+    // Like swamp's store, refuses the reserved name `latest` in any case (review H1).
     writeResource: (specName, name, data) => {
-      writes.push({ specName, data });
+      if (/^latest$/i.test(name)) throw new Error(`reserved name ${name}`);
+      writes.push({ specName, name, data });
       return Promise.resolve({ name });
     },
   });
@@ -103,6 +105,7 @@ Deno.test("run writes one result resource with the arguments it ran with", async
   assertSpyCallArgs(runStub, 0, [args, SETTINGS]);
   assertEquals(writes.length, 1);
   assertEquals(writes[0].specName, "result");
+  assertEquals(writes[0].name, "result");
   assertEquals(writes[0].data.args, args);
   assertEquals(ResultSchema.safeParse(writes[0].data).success, true);
 });
@@ -200,6 +203,11 @@ const STOPPED: FakeBox = {
 };
 const box = (b: FakeBox): FakeBox => structuredClone(b);
 const args = (over: Record<string, unknown> = {}) => RunArgsSchema.parse(over);
+
+Deno.test("review H2: amp printing something that isn't JSON fails, never an empty list", async () => {
+  const notJson: Amp = () => Promise.resolve({ code: 0, stdout: "Signed out. Run amp login.\n", stderr: "" });
+  await assertRejects(() => run(args(), SETTINGS, notJson), Error, "amp boxes list did not print JSON");
+});
 
 Deno.test("AC1: lists each box with status, deployments, commit, cost and the total", async () => {
   const { amp } = fakeAmp([box(RUNNING), box(STOPPED)]);

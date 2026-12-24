@@ -38,6 +38,9 @@ M = [
     ('F5 read-back failure silent', 'extensions/models/amp_box.ts', '    actions.push(\n      `Ran amp boxes schedule for ${c.box} (${c.text}); amp said it was done', '    actions.concat(\n      `Ran amp boxes schedule for ${c.box} (${c.text}); amp said it was done'),
     ('N1 realAmp builds its own options', 'extensions/models/amp_box.ts', '    ampCommandOptions(args, opts, ampEnvSource.read()),', '    { args, cwd: opts?.cwd, stdout: "piped", stderr: "piped" },'),
     ('N4 confirmed when changed', 'extensions/models/amp_box.ts', '  const confirmed = c.text === "none" ? after === "none" : after !== "none";', '  const confirmed = before !== after;'),
+    ('H1 result stored as latest', 'extensions/models/amp_box.ts', 'context.writeResource("result", "result", result)', 'context.writeResource("result", "latest", result)'),
+    ('H1b result stored as LATEST', 'extensions/models/amp_box.ts', 'context.writeResource("result", "result", result)', 'context.writeResource("result", "LATEST", result)'),
+    ('H2 non-JSON list read as empty', 'extensions/models/amp_box.ts', '    throw new Error(`amp ${args.slice(0, 2).join(" ")} did not print JSON`);', '    return [];'),
 ]
 # Only what deno needs: never a key or token from the caller (N3). NO_COLOR
 # keeps " ... FAILED" readable, and colour codes are stripped anyway (N4).

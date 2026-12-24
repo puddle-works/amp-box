@@ -5,7 +5,7 @@ version: 1
 tags:
   maxReruns: "3"
   maxWallClock: "1m"
-  puddlerouterRecipe: '{"id":"amp-box-running","extension":"@puddleworks/amp-box","pattern":"^(?:which amp boxes are running)(?: ?[?.!]+)?$","dataName":"result","inputs":{},"each":{"path":"items","line":"{box}: {status}, {size}, {schedule}; {deploymentsText}; {projectedText} per 30 days"},"template":"Your running Amp Boxes and their projected cost:\n{lines}\nTotal: {totalText} per 30 days","empty":"No Amp boxes available","source":{"url":"http://127.0.0.1:3002/requests/e9fb104c-b762-4ec5-acd0-8cc9d5c59c49","version":2}}'
+  puddlerouterRecipe: '{"id":"amp-box-running","extension":"@puddleworks/amp-box","pattern":"^(?:which amp boxes are running)(?: ?[?.!]+)?$","dataName":"result","inputs":{},"each":{"path":"items","line":"{box}: {status}, {size}, {schedule}; {deploymentsText}; {projectedText} per 30 days"},"template":"Your running Amp Boxes and their projected cost:\n{lines}\nTotal: {totalText} per 30 days","empty":"No Amp boxes available"}'
 
 inputs:
   type: object

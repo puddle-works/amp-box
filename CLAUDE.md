@@ -63,7 +63,7 @@ It holds one puddle: one extension with one bounded purpose.
   puddle-tooling. Every workflow in `workflows/` needs `maxReruns` and
   `maxWallClock` tags, and a workflow that reads another model's data with
   `data.latest` needs an entry in `contracts.ts`.
-- `make publish VISIBILITY=private DRY_RUN=1` runs the publish dry run. Never
+- `make publish VISIBILITY=public DRY_RUN=1` runs the publish dry run. Never
   push with `--yes`; `VISIBILITY` must equal `visibility:` in `manifest.yaml`.
 - Review reports live in `swamp-extension-review/` and are committed with the
   version they review. `.claude/settings.json` asks before each adversarial
@@ -84,7 +84,7 @@ It holds one puddle: one extension with one bounded purpose.
 Amp Box management and cost. Built by puddleworks-factory from the app spec `amp-box`;
 the specification below was agreed before it was handed over.
 
-Spec: [where it was agreed](http://127.0.0.1:3002/requests/e9fb104c-b762-4ec5-acd0-8cc9d5c59c49), version 2, hash `3bb9250aefcd03ab2a7bcf34885658c7121c9cf27c63c36799dca5b7d3f4b337`.
+Spec: Capture request `e9fb104c-b762-4ec5-acd0-8cc9d5c59c49`, version 2, hash `3bb9250aefcd03ab2a7bcf34885658c7121c9cf27c63c36799dca5b7d3f4b337`.
 
 ## Bounded purpose
 
