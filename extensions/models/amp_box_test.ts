@@ -417,6 +417,15 @@ Deno.test("a failed CLI call fails with the CLI's first stderr line", async () =
   await assertRejects(() => run(args(), SETTINGS, amp), Error, "Not signed in");
 });
 
+/** Whether each version is newer than the one before it, comparing 10 as more than 9. */
+function oldestFirst(versions: string[]): boolean {
+  const parts = versions.map((v) => v.split(".").map(Number));
+  return parts.slice(1).every((next, i) => {
+    const at = next.findIndex((n, k) => n !== parts[i][k]);
+    return at >= 0 && next[at] > parts[i][at];
+  });
+}
+
 // Review L1 (rev314-3c8057a): the manifest, the model and its last upgrade
 // step name the same version, and every upgrade step keeps an instance's
 // settings exactly as they are.
@@ -427,7 +436,11 @@ Deno.test("the manifest, model and last upgrade step name one version, and every
   const version = manifest.match(/^version: "([^"]+)"$/m)?.[1];
   const steps = model.upgrades.map((u) => u.toVersion);
   assertEquals([version, model.version], [steps.at(-1), steps.at(-1)]);
-  assertEquals(steps, [...steps].sort(), "upgrade steps run oldest first");
+  assertEquals(oldestFirst(steps), true, `not oldest first: ${steps}`);
+  // The check itself: a repeated version is refused, and .10 comes after .9.
+  assertEquals(oldestFirst(["2026.12.24.9", "2026.12.24.10"]), true);
+  assertEquals(oldestFirst(["2026.12.24.10", "2026.12.24.9"]), false);
+  assertEquals(oldestFirst(["2026.12.24.9", "2026.12.24.9"]), false);
   const settings = {
     amp: "canary-amp",
     nested: { keep: ["a", "b"] },
