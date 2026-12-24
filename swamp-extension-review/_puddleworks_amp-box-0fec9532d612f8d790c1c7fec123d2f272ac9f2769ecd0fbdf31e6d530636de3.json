@@ -1,0 +1,82 @@
+{
+  "extension": "@puddleworks/amp-box",
+  "version": "2026.12.24.3",
+  "reviewedAt": "2026-12-24T12:26:49Z",
+  "dimensions": [
+    {
+      "id": "credentials-secrets",
+      "verdict": "pass",
+      "note": "Delta 4a17bd4..f1032cc (07cc08d, f1032cc; version 2026.12.24.3, public, contentHash 0fec9532...6de3). Packaged change: amp_box.ts version (:665) and a no-op upgrade step toVersion 2026.12.24.3 (:686-690); manifest.yaml:3 version. README, LICENSE, app-definition, the 4 workflows, spec/ and docs/ are byte-identical to 4a17bd4. Unpackaged: amp_box_test.ts oldestFirst helper (:420-427) and the step-order assertion plus its self-checks (:439-443). No credential path changed. Published git-history-secrets 2026.12.17.2, run 68c84587-feb7-4c9a-83de-56a4943b30be, on a fresh full clone with all 7 remote refs (draft/amp-box = refs/pull/1/head, main, puck/amp-box-2026-12-24-3, -next, -v2, -v3): clean, 33 commits, not shallow or partial, 0 findings, 0 allowed. The delta's added lines hold no email, path, host or token. Real-swamp trial: fake amp saw env names HOME PATH PWD only; 0 copies of the sign-in values in the throwaway."
+    },
+    {
+      "id": "logging-quality",
+      "verdict": "pass",
+      "note": "Delta 4a17bd4..f1032cc (07cc08d, f1032cc; version 2026.12.24.3, public, contentHash 0fec9532...6de3). Packaged change: amp_box.ts version (:665) and a no-op upgrade step toVersion 2026.12.24.3 (:686-690); manifest.yaml:3 version. README, LICENSE, app-definition, the 4 workflows, spec/ and docs/ are byte-identical to 4a17bd4. Unpackaged: amp_box_test.ts oldestFirst helper (:420-427) and the step-order assertion plus its self-checks (:439-443). No logging change."
+    },
+    {
+      "id": "error-handling",
+      "verdict": "pass",
+      "note": "Delta 4a17bd4..f1032cc (07cc08d, f1032cc; version 2026.12.24.3, public, contentHash 0fec9532...6de3). Packaged change: amp_box.ts version (:665) and a no-op upgrade step toVersion 2026.12.24.3 (:686-690); manifest.yaml:3 version. README, LICENSE, app-definition, the 4 workflows, spec/ and docs/ are byte-identical to 4a17bd4. Unpackaged: amp_box_test.ts oldestFirst helper (:420-427) and the step-order assertion plus its self-checks (:439-443). No error path changed."
+    },
+    {
+      "id": "testing-completeness",
+      "verdict": "issue",
+      "note": "Low (L2). Delta 4a17bd4..f1032cc (07cc08d, f1032cc; version 2026.12.24.3, public, contentHash 0fec9532...6de3). Packaged change: amp_box.ts version (:665) and a no-op upgrade step toVersion 2026.12.24.3 (:686-690); manifest.yaml:3 version. README, LICENSE, app-definition, the 4 workflows, spec/ and docs/ are byte-identical to 4a17bd4. Unpackaged: amp_box_test.ts oldestFirst helper (:420-427) and the step-order assertion plus its self-checks (:439-443). 42/42 pass offline (deno 2.9.7, unshare -rn, env -i, --allow-read, refusing amp/gh/curl/wget/swamp stand-ins; refused log empty); .claude 2/2; check and lint clean; the new block is fmt-clean (fmt drift in amp_box_test.ts is identical to 4a17bd4 and outside :420-445). scripts/mutate.py: 32/32 caught. Own step mutants: repeated .2 (T1), repeated .3 (T2), .3 before .2 (T3), .2 before .1 (T4), dropped last step (T5), .10 before .9 (T9), an older step appended last (T10), the helper with >= (T12), string compare (T13), always true (T14) and a .3 step that changes settings (T15) are all caught; .9 then .10 (T8) passes as it should. L2: dropping a middle step (T6 drops .2, T7 drops .1) passes every test, because oldestFirst only checks order and the last step is pinned to the version. Harmless for today's identity steps, but a lost step goes unnoticed. Fix (S): pin the whole list, assertEquals(steps, [\"2026.12.23.1\", \"2026.12.24.1\", \"2026.12.24.2\", model.version]). Info: oldestFirst returns false for an equal-prefix longer version (2026.12.24 -> 2026.12.24.1), fail-closed and unreachable with 4-part versions."
+    },
+    {
+      "id": "idempotency-resilience",
+      "verdict": "pass",
+      "note": "Delta 4a17bd4..f1032cc (07cc08d, f1032cc; version 2026.12.24.3, public, contentHash 0fec9532...6de3). Packaged change: amp_box.ts version (:665) and a no-op upgrade step toVersion 2026.12.24.3 (:686-690); manifest.yaml:3 version. README, LICENSE, app-definition, the 4 workflows, spec/ and docs/ are byte-identical to 4a17bd4. Unpackaged: amp_box_test.ts oldestFirst helper (:420-427) and the step-order assertion plus its self-checks (:439-443). Unchanged."
+    },
+    {
+      "id": "api-contracts",
+      "verdict": "pass",
+      "note": "Delta 4a17bd4..f1032cc (07cc08d, f1032cc; version 2026.12.24.3, public, contentHash 0fec9532...6de3). Packaged change: amp_box.ts version (:665) and a no-op upgrade step toVersion 2026.12.24.3 (:686-690); manifest.yaml:3 version. README, LICENSE, app-definition, the 4 workflows, spec/ and docs/ are byte-identical to 4a17bd4. Unpackaged: amp_box_test.ts oldestFirst helper (:420-427) and the step-order assertion plus its self-checks (:439-443). Inputs and result schema unchanged. Spec unchanged: .specification minus version/changeSummary recomputes to 1f987aa7...88a1, equal to agreement.specHash and the pin at spec_test.ts:15. AC1-AC5 tests unchanged."
+    },
+    {
+      "id": "resource-management",
+      "verdict": "pass",
+      "note": "Delta 4a17bd4..f1032cc (07cc08d, f1032cc; version 2026.12.24.3, public, contentHash 0fec9532...6de3). Packaged change: amp_box.ts version (:665) and a no-op upgrade step toVersion 2026.12.24.3 (:686-690); manifest.yaml:3 version. README, LICENSE, app-definition, the 4 workflows, spec/ and docs/ are byte-identical to 4a17bd4. Unpackaged: amp_box_test.ts oldestFirst helper (:420-427) and the step-order assertion plus its self-checks (:439-443). Unchanged."
+    },
+    {
+      "id": "published-surface-hygiene",
+      "verdict": "issue",
+      "note": "Low (L3). Delta 4a17bd4..f1032cc (07cc08d, f1032cc; version 2026.12.24.3, public, contentHash 0fec9532...6de3). Packaged change: amp_box.ts version (:665) and a no-op upgrade step toVersion 2026.12.24.3 (:686-690); manifest.yaml:3 version. README, LICENSE, app-definition, the 4 workflows, spec/ and docs/ are byte-identical to 4a17bd4. Unpackaged: amp_box_test.ts oldestFirst helper (:420-427) and the step-order assertion plus its self-checks (:439-443). README.md is packaged and fails deno fmt --check (line wrapping and table padding only; identical ignoring whitespace, and the same drift at 4a17bd4, so not a regression of this delta). Fix (S): run deno fmt README.md. Nothing in the README or ADRs is made false by the delta; no doc mentions the step-order check. ADRs unchanged, each with Status, Context, Decision and Consequences. Packaged files hold no secret, email, home path or internal host."
+    },
+    {
+      "id": "schema-strictness",
+      "verdict": "pass",
+      "note": "Delta 4a17bd4..f1032cc (07cc08d, f1032cc; version 2026.12.24.3, public, contentHash 0fec9532...6de3). Packaged change: amp_box.ts version (:665) and a no-op upgrade step toVersion 2026.12.24.3 (:686-690); manifest.yaml:3 version. README, LICENSE, app-definition, the 4 workflows, spec/ and docs/ are byte-identical to 4a17bd4. Unpackaged: amp_box_test.ts oldestFirst helper (:420-427) and the step-order assertion plus its self-checks (:439-443). Schemas unchanged; GlobalArgsSchema is z.object({}), so no settings are injected into method arguments."
+    },
+    {
+      "id": "lifetime-gc",
+      "verdict": "pass",
+      "note": "Delta 4a17bd4..f1032cc (07cc08d, f1032cc; version 2026.12.24.3, public, contentHash 0fec9532...6de3). Packaged change: amp_box.ts version (:665) and a no-op upgrade step toVersion 2026.12.24.3 (:686-690); manifest.yaml:3 version. README, LICENSE, app-definition, the 4 workflows, spec/ and docs/ are byte-identical to 4a17bd4. Unpackaged: amp_box_test.ts oldestFirst helper (:420-427) and the step-order assertion plus its self-checks (:439-443). Resource unchanged (result, infinite, gc 20)."
+    },
+    {
+      "id": "crud-completeness",
+      "verdict": "pass",
+      "note": "Delta 4a17bd4..f1032cc (07cc08d, f1032cc; version 2026.12.24.3, public, contentHash 0fec9532...6de3). Packaged change: amp_box.ts version (:665) and a no-op upgrade step toVersion 2026.12.24.3 (:686-690); manifest.yaml:3 version. README, LICENSE, app-definition, the 4 workflows, spec/ and docs/ are byte-identical to 4a17bd4. Unpackaged: amp_box_test.ts oldestFirst helper (:420-427) and the step-order assertion plus its self-checks (:439-443). Unchanged since the reviewed base."
+    },
+    {
+      "id": "preflight-checks",
+      "verdict": "pass",
+      "note": "Delta 4a17bd4..f1032cc (07cc08d, f1032cc; version 2026.12.24.3, public, contentHash 0fec9532...6de3). Packaged change: amp_box.ts version (:665) and a no-op upgrade step toVersion 2026.12.24.3 (:686-690); manifest.yaml:3 version. README, LICENSE, app-definition, the 4 workflows, spec/ and docs/ are byte-identical to 4a17bd4. Unpackaged: amp_box_test.ts oldestFirst helper (:420-427) and the step-order assertion plus its self-checks (:439-443). Unchanged. Real swamp: the README schedule example without approve only read the box (boxes show) and said 'Would set ...; nothing changed'; no schedule call reached the fake amp."
+    },
+    {
+      "id": "instance-names",
+      "verdict": "pass",
+      "note": "Delta 4a17bd4..f1032cc (07cc08d, f1032cc; version 2026.12.24.3, public, contentHash 0fec9532...6de3). Packaged change: amp_box.ts version (:665) and a no-op upgrade step toVersion 2026.12.24.3 (:686-690); manifest.yaml:3 version. README, LICENSE, app-definition, the 4 workflows, spec/ and docs/ are byte-identical to 4a17bd4. Unpackaged: amp_box_test.ts oldestFirst helper (:420-427) and the step-order assertion plus its self-checks (:439-443). Only write name is the literal 'result' (amp_box.ts:716). Stand-in store refuses every name the real store reserves (at least latest): yes (unchanged; builder mutants H1 and H1b caught)."
+    },
+    {
+      "id": "data-access",
+      "verdict": "pass",
+      "note": "Delta 4a17bd4..f1032cc (07cc08d, f1032cc; version 2026.12.24.3, public, contentHash 0fec9532...6de3). Packaged change: amp_box.ts version (:665) and a no-op upgrade step toVersion 2026.12.24.3 (:686-690); manifest.yaml:3 version. README, LICENSE, app-definition, the 4 workflows, spec/ and docs/ are byte-identical to 4a17bd4. Unpackaged: amp_box_test.ts oldestFirst helper (:420-427) and the step-order assertion plus its self-checks (:439-443). Unchanged."
+    },
+    {
+      "id": "version-upgrades",
+      "verdict": "pass",
+      "note": "Delta 4a17bd4..f1032cc (07cc08d, f1032cc; version 2026.12.24.3, public, contentHash 0fec9532...6de3). Packaged change: amp_box.ts version (:665) and a no-op upgrade step toVersion 2026.12.24.3 (:686-690); manifest.yaml:3 version. README, LICENSE, app-definition, the 4 workflows, spec/ and docs/ are byte-identical to 4a17bd4. Unpackaged: amp_box_test.ts oldestFirst helper (:420-427) and the step-order assertion plus its self-checks (:439-443). Version 2026.12.24.3 in manifest, model and last upgrade step; the step is (old) => old. Real swamp offline: an instance created with the 2026.12.24.2 amp_box.ts (4a17bd4) ran at modelVersion 2026.12.24.2; after swapping in head's byte-identical file, behavior get still showed typeVersion 2026.12.24.2, the next run succeeded at modelVersion 2026.12.24.3 and the instance YAML moved to typeVersion 2026.12.24.3; the workflow run and the README schedule example succeeded. Step-order check verified (see testing-completeness)."
+    }
+  ]
+}
