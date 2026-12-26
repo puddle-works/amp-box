@@ -436,6 +436,13 @@ Deno.test("the manifest, model and last upgrade step name one version, and every
   const version = manifest.match(/^version: "([^"]+)"$/m)?.[1];
   const steps = model.upgrades.map((u) => u.toVersion);
   assertEquals([version, model.version], [steps.at(-1), steps.at(-1)]);
+  // The whole chain, so a dropped or reordered middle step fails (rev L2).
+  assertEquals(steps, [
+    "2026.12.23.1",
+    "2026.12.24.1",
+    "2026.12.24.2",
+    model.version,
+  ]);
   assertEquals(oldestFirst(steps), true, `not oldest first: ${steps}`);
   // The check itself: a repeated version is refused, and .10 comes after .9.
   assertEquals(oldestFirst(["2026.12.24.9", "2026.12.24.10"]), true);
