@@ -88,7 +88,7 @@
   },
   "agreement": {
     "agreedBy": {
-      "name": "Mark Ellens"
+      "name": "the owner"
     },
     "agreedAt": "2026-12-22T19:08:26.348Z",
     "specHash": "1f987aa772fbd1c49898b5a903eca284bb8ae3916874948fd58bafb6b9f088a1"
@@ -96,7 +96,7 @@
   "participants": [
     {
       "role": "outcome_owner",
-      "name": "Mark Ellens"
+      "name": "the owner"
     }
   ],
   "openQuestions": [],
