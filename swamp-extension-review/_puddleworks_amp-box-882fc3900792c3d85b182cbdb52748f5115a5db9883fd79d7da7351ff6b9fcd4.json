@@ -1,0 +1,82 @@
+{
+  "extension": "@puddleworks/amp-box",
+  "version": "2026.12.28.1",
+  "reviewedAt": "2026-12-28T05:57:29Z",
+  "dimensions": [
+    {
+      "id": "credentials-secrets",
+      "verdict": "pass",
+      "note": "Delta review of 2c418e8..165d579 (fix for #314 L1-L4 of my a7f384d review), package hash 882fc390...fcd4, by T-01a26dd1, which never built amp-box. Unchanged by the delta. Q314-CRED (c) still gives list, show and schedule only PATH, HOME and XDG. GHS succeeded, HTC clean."
+    },
+    {
+      "id": "logging-quality",
+      "verdict": "pass",
+      "note": "Delta review of 2c418e8..165d579 (fix for #314 L1-L4 of my a7f384d review), package hash 882fc390...fcd4, by T-01a26dd1, which never built amp-box. No new log lines. Results name the box and the schedule before and after, never a secret."
+    },
+    {
+      "id": "error-handling",
+      "verdict": "pass",
+      "note": "Delta review of 2c418e8..165d579 (fix for #314 L1-L4 of my a7f384d review), package hash 882fc390...fcd4, by T-01a26dd1, which never built amp-box. A schedule with an undocumented key, or empty days, is now \"schedule unreadable\" (L1, L2), never \"none\" or a guessed time. A read-back the reader can't read stays \"not confirmed\"."
+    },
+    {
+      "id": "testing-completeness",
+      "verdict": "pass",
+      "note": "Delta review of 2c418e8..165d579 (fix for #314 L1-L4 of my a7f384d review), package hash 882fc390...fcd4, by T-01a26dd1, which never built amp-box. Fresh Y620 copy, Y912, offline: base 46/0, red as in the kit (the L1 and L2 tests fail, the settings test can't load), head 50/0. My 12 mutants: 10 caught, 2 equivalent (an empty-text line the weekday pattern already refuses; settings ordered after the inputs with no shared names). L3 and L4 are closed: zone case and the settings builder are tested, and fmt --check is clean."
+    },
+    {
+      "id": "idempotency-resilience",
+      "verdict": "pass",
+      "note": "Delta review of 2c418e8..165d579 (fix for #314 L1-L4 of my a7f384d review), package hash 882fc390...fcd4, by T-01a26dd1, which never built amp-box. Unchanged: a set is confirmed only by an exact read-back; re-running reads before and after."
+    },
+    {
+      "id": "api-contracts",
+      "verdict": "pass",
+      "note": "Delta review of 2c418e8..165d579 (fix for #314 L1-L4 of my a7f384d review), package hash 882fc390...fcd4, by T-01a26dd1, which never built amp-box. Reads the six schedule fields Amp's Box docs give and refuses any other key (L1); missing or null days mean every day as a missing --days does, while empty days are unreadable (L2). AC1, AC2 and AC5 are still met, and AC3 and AC4 still hold."
+    },
+    {
+      "id": "resource-management",
+      "verdict": "pass",
+      "note": "Delta review of 2c418e8..165d579 (fix for #314 L1-L4 of my a7f384d review), package hash 882fc390...fcd4, by T-01a26dd1, which never built amp-box. No new processes or files. SCHEDULE_KEYS is a fixed list."
+    },
+    {
+      "id": "published-surface-hygiene",
+      "verdict": "pass",
+      "note": "Delta review of 2c418e8..165d579 (fix for #314 L1-L4 of my a7f384d review), package hash 882fc390...fcd4, by T-01a26dd1, which never built amp-box. The README's Run schedules section and ADR 0006 match the code, including the cases that are unreadable (FB-009). PTL's 6 hits are the known unpackaged CLAUDE.md and optional/launcher lines."
+    },
+    {
+      "id": "schema-strictness",
+      "verdict": "pass",
+      "note": "Delta review of 2c418e8..165d579 (fix for #314 L1-L4 of my a7f384d review), package hash 882fc390...fcd4, by T-01a26dd1, which never built amp-box. RunArgsSchema = argsWithSettings(GlobalArgsSchema, inputs) = z.strictObject({...settings.partial().shape, ...inputs}). Probed with a stand-in setting: its own type, optional; a wrong type, a typo and an extra key are refused. On the real schema, aprove is refused."
+    },
+    {
+      "id": "lifetime-gc",
+      "verdict": "pass",
+      "note": "Delta review of 2c418e8..165d579 (fix for #314 L1-L4 of my a7f384d review), package hash 882fc390...fcd4, by T-01a26dd1, which never built amp-box. Unchanged: one result per run."
+    },
+    {
+      "id": "crud-completeness",
+      "verdict": "pass",
+      "note": "Delta review of 2c418e8..165d579 (fix for #314 L1-L4 of my a7f384d review), package hash 882fc390...fcd4, by T-01a26dd1, which never built amp-box. Unchanged: set and clear a schedule, only with approve and a named box, each read back."
+    },
+    {
+      "id": "preflight-checks",
+      "verdict": "pass",
+      "note": "Delta review of 2c418e8..165d579 (fix for #314 L1-L4 of my a7f384d review), package hash 882fc390...fcd4, by T-01a26dd1, which never built amp-box. Unchanged: schedule inputs are checked and unknown inputs refused before any call."
+    },
+    {
+      "id": "instance-names",
+      "verdict": "pass",
+      "note": "Delta review of 2c418e8..165d579 (fix for #314 L1-L4 of my a7f384d review), package hash 882fc390...fcd4, by T-01a26dd1, which never built amp-box. Unchanged."
+    },
+    {
+      "id": "data-access",
+      "verdict": "pass",
+      "note": "Delta review of 2c418e8..165d579 (fix for #314 L1-L4 of my a7f384d review), package hash 882fc390...fcd4, by T-01a26dd1, which never built amp-box. Unchanged read-only listing. A scheduled box's cost stays unknown and out of the total."
+    },
+    {
+      "id": "version-upgrades",
+      "verdict": "pass",
+      "note": "Delta review of 2c418e8..165d579 (fix for #314 L1-L4 of my a7f384d review), package hash 882fc390...fcd4, by T-01a26dd1, which never built amp-box. Version 2026.12.28.1, unpublished, unchanged by the delta. Its upgrade entry returns the settings unchanged."
+    }
+  ]
+}
