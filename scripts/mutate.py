@@ -1,6 +1,6 @@
 """Mutation check for @puddleworks/amp-box version 2 (#314), with the
 2026.12.28.1 schedule reading and strict inputs (ADR 0006), and the review
-Lows #314 L1 to L3 (unknown keys, empty days, zone case, settings builder).
+Lows #314 L1 to L3 (unknown keys, empty days, zone case, literal run arguments).
 
 Run from the repository root:  python3 scripts/mutate.py .
 Each mutation weakens one rule, runs the tests (read permission only, so no
@@ -42,10 +42,10 @@ M = [
     ('R11 pairs as ranges', 'extensions/models/amp_box.ts', '    if (j - i >= 2) parts.push(', '    if (j - i >= 1) parts.push('),
     ('R12 days upper-case refused', 'extensions/models/amp_box.ts', '  const text = days.toLowerCase();', '  const text = days;'),
     ('R13 request text not canonical', 'extensions/models/amp_box.ts', '      daysText(expandDays(days || "mon-sun")!)', '      days || "daily"'),
-    ('G1 strict dropped', 'extensions/models/amp_box.ts', '  return z.strictObject({ ...settings.partial().shape, ...inputs });', '  return z.object({ ...settings.partial().shape, ...inputs });'),
-    ('G2 settings not spread (review X1)', 'extensions/models/amp_box.ts', '  return z.strictObject({ ...settings.partial().shape, ...inputs });', '  return z.strictObject({ ...inputs });'),
-    ('G3 settings required', 'extensions/models/amp_box.ts', '  return z.strictObject({ ...settings.partial().shape, ...inputs });', '  return z.strictObject({ ...settings.shape, ...inputs });'),
-    ('G4 settings any type', 'extensions/models/amp_box.ts', '  return z.strictObject({ ...settings.partial().shape, ...inputs });', '  return z.strictObject({ ...(Object.fromEntries(Object.keys(settings.shape).map((k) => [k, z.unknown().optional()])) as Record<never, never>), ...inputs });'),
+    ('G1 strict dropped', 'extensions/models/amp_box.ts', 'export const RunArgsSchema = z.strictObject({', 'export const RunArgsSchema = z.object({'),
+    ('G2 passthrough', 'extensions/models/amp_box.ts', '    "Make the schedule change named by schedule. Without it, the run only says what it would change.",\n  ),\n});', '    "Make the schedule change named by schedule. Without it, the run only says what it would change.",\n  ),\n}).passthrough();'),
+    ('G3 settings spread back (Y1028 a-2)', 'extensions/models/amp_box.ts', 'export const RunArgsSchema = z.strictObject({\n', 'export const RunArgsSchema = z.strictObject({\n  ...GlobalArgsSchema.partial().shape,\n'),
+    ('G4 built by a call (Y1028 a-2)', 'extensions/models/amp_box.ts', 'export const RunArgsSchema = z.strictObject({', 'export const RunArgsSchema = z.strictObject({}).extend({'),
     ('K1 unknown keys ignored (L1)', 'extensions/models/amp_box.ts', '  if (Object.keys(s).some((k) => !SCHEDULE_KEYS.includes(k))) {', '  if (false) {'),
     ('K2 enabled allowed (L1)', 'extensions/models/amp_box.ts', '  "nextStop",\n];', '  "nextStop",\n  "enabled",\n  "paused",\n];'),
     ('K3 empty days list daily (L2, review X2)', 'extensions/models/amp_box.ts', '  return days.length ? expandDays(days.join(",")) : null;', '  return days.length ? expandDays(days.join(",")) : [];'),

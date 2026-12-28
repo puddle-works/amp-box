@@ -9,7 +9,6 @@ import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { z } from "npm:zod@4";
 import { assertSpyCallArgs, stub } from "jsr:@std/testing@1.0.21/mock";
 import {
-  argsWithSettings,
   behaviour,
   type GlobalArgs,
   GlobalArgsSchema,
@@ -53,8 +52,11 @@ Deno.test("run arguments are exactly the specification inputs", () => {
 Deno.test("run arguments take the model's settings swamp passes with them, and refuse any other key", () => {
   // swamp hands a method the settings with its inputs (#146 BL-69). Every
   // setting is a run argument too, with the setting's own type, optional.
+  const shape = RunArgsSchema.shape as Record<string, z.ZodType>;
   for (const key of Object.keys(GlobalArgsSchema.shape)) {
-    assert(key in RunArgsSchema.shape, key);
+    assert(key in shape, key);
+    // Optional: swamp may pass the setting or not.
+    assertEquals(shape[key].safeParse(undefined).success, true, key);
   }
   assertEquals(
     RunArgsSchema.safeParse({ ...REQUIRED, ...SETTINGS }).success,
@@ -68,24 +70,21 @@ Deno.test("run arguments take the model's settings swamp passes with them, and r
   }
 });
 
-Deno.test("#314 L3: arguments built with a setting take it, with its own type, optional, and stay strict", () => {
-  // The model has no settings yet, so check the builder with a stand-in one.
-  const settings = z.object({ region: z.enum(["eu", "us"]) });
-  const schema = argsWithSettings(settings, { approve: z.boolean() });
-  assertEquals(Object.keys(schema.shape).sort(), ["approve", "region"]);
-  assertEquals(schema.safeParse({ approve: true, region: "eu" }).success, true);
-  // Optional: swamp may pass the setting or not.
-  assertEquals(schema.safeParse({ approve: true }).success, true);
-  // Its own type: a setting of the wrong value is refused here too.
-  assertEquals(
-    schema.safeParse({ approve: true, region: "mars" }).success,
-    false,
-  );
-  // Strict: any other key is refused.
-  assertEquals(
-    schema.safeParse({ approve: true, aprove: true }).success,
-    false,
-  );
+Deno.test("Y1028 a-2: RunArgsSchema is a literal z.strictObject in the source, with every setting written out", async () => {
+  // swamp's push reads a method's arguments from the source text, and lists
+  // none for a schema built by a call or a spread (partial-method-listing).
+  const src = await Deno.readTextFile(new URL("./amp_box.ts", import.meta.url));
+  const start = src.indexOf("export const RunArgsSchema = z.strictObject({\n");
+  assert(start >= 0, "RunArgsSchema is not defined with z.strictObject({");
+  const block = src.slice(start, src.indexOf("\n});\n", start));
+  assertEquals(block.includes("..."), false, "no spread in RunArgsSchema");
+  // A future setting must be written out here, so it can't be left out.
+  for (const key of Object.keys(GlobalArgsSchema.shape)) {
+    assertStringIncludes(block, `\n  ${key}: `, key);
+  }
+  for (const key of Object.keys(RunArgsSchema.shape)) {
+    assertStringIncludes(block, `\n  ${key}: `, key);
+  }
 });
 
 Deno.test("run arguments apply the specification defaults", () => {

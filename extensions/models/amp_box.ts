@@ -29,20 +29,14 @@ export const GlobalArgsSchema = z.object({});
 export type GlobalArgs = z.infer<typeof GlobalArgsSchema>;
 
 /**
- * A method's arguments: its inputs, plus each setting, since swamp hands a
- * method the settings with its inputs. Each setting keeps its own type and is
- * optional; the method still reads settings from `globalArgs`. Any other key
- * is refused (ADR 0006).
+ * Arguments for `run` — one per specification input. Any other key is refused.
+ * swamp hands a method the settings with its inputs, so a setting added to
+ * `GlobalArgsSchema` must also be written out here, with its own type and
+ * optional; the method still reads settings from `globalArgs`. It is a literal
+ * `z.strictObject`, with no spread or helper call, because swamp's push reads
+ * the arguments from this source text (ADR 0006). A test checks both.
  */
-export function argsWithSettings<
-  S extends z.ZodRawShape,
-  I extends z.ZodRawShape,
->(settings: z.ZodObject<S>, inputs: I) {
-  return z.strictObject({ ...settings.partial().shape, ...inputs });
-}
-
-/** Arguments for `run` — one per specification input, with the settings. */
-export const RunArgsSchema = argsWithSettings(GlobalArgsSchema, {
+export const RunArgsSchema = z.strictObject({
   runningOnly: z.boolean().default(false).describe(
     "List only boxes that are running.",
   ),

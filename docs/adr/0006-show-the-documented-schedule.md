@@ -7,7 +7,8 @@ instruction for the #314 fix (Y1004, puddle-works/amp-box issue 3). It replaces
 the parts of ADR 0003 about showing a schedule and confirming a change.
 Amended the same day, before any publish, for the separate review's Lows
 #314 L1 to L4 (Y1028 a): unknown keys and empty days are unreadable, and the
-settings builder is tested.
+settings are checked. Amended again for CI (Y1028 a-2): the run arguments are a
+literal schema, without the settings helper.
 
 ## Context
 
@@ -51,12 +52,17 @@ plain object that silently dropped any key it didn't know.
 - A scheduled box's projected cost stays "unknown" and out of the total, as
   in ADR 0003. Working out its share of the week, with daylight saving and
   overnight windows, is not part of this fix.
-- `RunArgsSchema` is strict: an unknown key is refused. It is built by
-  `argsWithSettings`, which also takes every setting, with the setting's own
-  type, optional. There are no settings today, so that changes nothing now but
-  keeps a future setting from breaking every run; a test checks the builder
-  with a stand-in setting (#314 L3). The method still reads settings from
-  `globalArgs`.
+- `RunArgsSchema` is strict: an unknown key is refused. It is a literal
+  `z.strictObject({ ... })` with every input written out, with no spread and
+  no helper call, because swamp's push reads a method's arguments from the
+  source text. swamp 20261228.034846.0 warns `partial-method-listing` and
+  lists no arguments for a schema built by a call, which failed CI's publish
+  dry run (Y1028 a-2); an earlier `argsWithSettings` helper is removed. There
+  are no settings today. A setting added later must be written out in
+  `RunArgsSchema` too, with its own type and optional, since swamp hands a
+  method the settings with its inputs: a test checks that each setting is
+  there in the source and optional (#314 L3). The method still reads settings
+  from `globalArgs`.
 - Version 2026.12.28.1, with an upgrade entry that keeps the settings as they
   are.
 
