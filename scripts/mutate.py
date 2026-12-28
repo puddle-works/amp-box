@@ -1,5 +1,6 @@
 """Mutation check for @puddleworks/amp-box version 2 (#314), with the
-2026.12.28.1 schedule reading and strict inputs (ADR 0006).
+2026.12.28.1 schedule reading and strict inputs (ADR 0006), and the review
+Lows #314 L1 to L3 (unknown keys, empty days, zone case, settings builder).
 
 Run from the repository root:  python3 scripts/mutate.py .
 Each mutation weakens one rule, runs the tests (read permission only, so no
@@ -41,7 +42,17 @@ M = [
     ('R11 pairs as ranges', 'extensions/models/amp_box.ts', '    if (j - i >= 2) parts.push(', '    if (j - i >= 1) parts.push('),
     ('R12 days upper-case refused', 'extensions/models/amp_box.ts', '  const text = days.toLowerCase();', '  const text = days;'),
     ('R13 request text not canonical', 'extensions/models/amp_box.ts', '      daysText(expandDays(days || "mon-sun")!)', '      days || "daily"'),
-    ('G1 strict dropped', 'extensions/models/amp_box.ts', 'export const RunArgsSchema = z.strictObject({', 'export const RunArgsSchema = z.object({'),
+    ('G1 strict dropped', 'extensions/models/amp_box.ts', '  return z.strictObject({ ...settings.partial().shape, ...inputs });', '  return z.object({ ...settings.partial().shape, ...inputs });'),
+    ('G2 settings not spread (review X1)', 'extensions/models/amp_box.ts', '  return z.strictObject({ ...settings.partial().shape, ...inputs });', '  return z.strictObject({ ...inputs });'),
+    ('G3 settings required', 'extensions/models/amp_box.ts', '  return z.strictObject({ ...settings.partial().shape, ...inputs });', '  return z.strictObject({ ...settings.shape, ...inputs });'),
+    ('G4 settings any type', 'extensions/models/amp_box.ts', '  return z.strictObject({ ...settings.partial().shape, ...inputs });', '  return z.strictObject({ ...(Object.fromEntries(Object.keys(settings.shape).map((k) => [k, z.unknown().optional()])) as Record<never, never>), ...inputs });'),
+    ('K1 unknown keys ignored (L1)', 'extensions/models/amp_box.ts', '  if (Object.keys(s).some((k) => !SCHEDULE_KEYS.includes(k))) {', '  if (false) {'),
+    ('K2 enabled allowed (L1)', 'extensions/models/amp_box.ts', '  "nextStop",\n];', '  "nextStop",\n  "enabled",\n  "paused",\n];'),
+    ('K3 empty days list daily (L2, review X2)', 'extensions/models/amp_box.ts', '  return days.length ? expandDays(days.join(",")) : null;', '  return days.length ? expandDays(days.join(",")) : [];'),
+    ('K4 empty days text daily (L2, review X3)', 'extensions/models/amp_box.ts', '  if (days === "") return null;', '  if (days === "") return [];'),
+    ('K5 zone any case (L3, review X4)', 'extensions/models/amp_box.ts', 'const ZONE = /^(?:UTC|[A-Z][A-Za-z_]+(?:\\/[A-Z][A-Za-z0-9_+-]*){1,2})$/;', 'const ZONE = /^(?:UTC|[A-Z][A-Za-z_]+(?:\\/[A-Z][A-Za-z0-9_+-]*){1,2})$/i;'),
+    ('K6 24:00 allowed (review X5)', 'extensions/models/amp_box.ts', 'const TIME = /^([01]\\d|2[0-3]):([0-5]\\d)(?::00)?$/;', 'const TIME = /^([01]\\d|2[0-4]):([0-5]\\d)(?::00)?$/;'),
+    ('K7 missing days unreadable', 'extensions/models/amp_box.ts', '  if (days === null || days === undefined) return [];', '  if (days === null) return [];'),
     ('V1 model version not bumped', 'extensions/models/amp_box.ts', '  version: "2026.12.28.1",', '  version: "2026.12.24.3",'),
     ('V2 manifest not bumped', 'manifest.yaml', 'version: "2026.12.28.1"', 'version: "2026.12.24.3"'),
     ('V3 upgrade entry dropped', 'extensions/models/amp_box.ts', '      toVersion: "2026.12.28.1",', '      toVersion: "2026.12.24.3",'),

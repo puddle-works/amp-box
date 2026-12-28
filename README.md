@@ -69,10 +69,17 @@ zone, such as "08:00-18:00 mon-fri Europe/London". "daily" means every day.
 Days are shown in week order, so "fri-mon,wed" shows as "mon,wed,fri-sun".
 
 It reads the schedule in the shape Amp's Box documentation gives for
-`amp boxes list` and `show`: `start`, `stop`, `timeZone` and `days`. No real
-example of a box with a schedule has been seen yet, so if amp reports one in
-any other way, even one part of it, the listing says "schedule unreadable"
-rather than guess, never "none" (ADR 0006).
+`amp boxes list` and `show`: `start`, `stop`, `timeZone` and `days`, plus
+`nextStart` and `nextStop`, which it doesn't show. No real example of a box
+with a schedule has been seen yet, so if amp reports one in any other way, even
+one part of it, the listing says "schedule unreadable" rather than guess, never
+"none" (ADR 0006). That includes:
+
+- any other key in the schedule, such as `enabled` or `paused`, since it could
+  mean the window isn't in use;
+- a time zone in another case than Amp's, such as `europe/london`;
+- days given as an empty list or empty text. Days left out, or `null`, mean
+  every day, as leaving out `--days` does.
 
 To set a schedule, name the box and give the start and stop times and the time
 zone, plus the weekdays if not every day:

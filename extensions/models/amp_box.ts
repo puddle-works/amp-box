@@ -29,13 +29,20 @@ export const GlobalArgsSchema = z.object({});
 export type GlobalArgs = z.infer<typeof GlobalArgsSchema>;
 
 /**
- * Arguments for `run` — one per specification input. swamp hands a method the
- * settings with its inputs, so each setting is accepted here too, with its own
- * type and optional; the method still reads settings from `globalArgs`. Any
- * other key is refused (ADR 0006).
+ * A method's arguments: its inputs, plus each setting, since swamp hands a
+ * method the settings with its inputs. Each setting keeps its own type and is
+ * optional; the method still reads settings from `globalArgs`. Any other key
+ * is refused (ADR 0006).
  */
-export const RunArgsSchema = z.strictObject({
-  ...GlobalArgsSchema.partial().shape,
+export function argsWithSettings<
+  S extends z.ZodRawShape,
+  I extends z.ZodRawShape,
+>(settings: z.ZodObject<S>, inputs: I) {
+  return z.strictObject({ ...settings.partial().shape, ...inputs });
+}
+
+/** Arguments for `run` — one per specification input, with the settings. */
+export const RunArgsSchema = argsWithSettings(GlobalArgsSchema, {
   runningOnly: z.boolean().default(false).describe(
     "List only boxes that are running.",
   ),
@@ -286,23 +293,40 @@ function daysText(days: number[]): string {
   return parts.join(",");
 }
 
-/** A schedule's `days`: empty for every day, or null when it can't be read. */
+/**
+ * A schedule's `days`: empty for every day when there are none (missing or
+ * null, as `--days` left out), or null when it can't be read. An empty list
+ * or text is unreadable: nothing says it means every day (#314 L2).
+ */
 function readDays(days: unknown): number[] | null {
-  if (days === null || days === undefined || days === "") return [];
+  if (days === null || days === undefined) return [];
+  if (days === "") return null;
   if (typeof days === "string") return expandDays(days);
   if (!Array.isArray(days) || !days.every((d) => typeof d === "string")) {
     return null;
   }
-  return days.length ? expandDays(days.join(",")) : [];
+  return days.length ? expandDays(days.join(",")) : null;
 }
+
+/** The keys Amp's Box documentation gives a schedule; any other is unknown. */
+const SCHEDULE_KEYS = [
+  "start",
+  "stop",
+  "timeZone",
+  "days",
+  "nextStart",
+  "nextStop",
+];
 
 /**
  * How the listing shows a box's schedule: "none" for `null`; its window, days
  * and zone, such as "08:00-18:00 mon-fri Europe/London", when it has the
  * shape Amp's Box documentation gives (`start`, `stop`, `timeZone` and
- * `days`); else "schedule unreadable", also when the field is missing. It
- * never shows a guessed time: one part it can't read makes the whole
- * schedule unreadable (ADR 0006, which replaces part of ADR 0003).
+ * `days`, with `nextStart` and `nextStop` not shown); else "schedule
+ * unreadable", also when the field is missing. It never shows a guessed
+ * time: one part it can't read, or any key the documentation doesn't give,
+ * such as `enabled`, makes the whole schedule unreadable (ADR 0006, which
+ * replaces part of ADR 0003).
  */
 export function scheduleText(schedule: unknown): string {
   if (schedule === null) return "none";
@@ -310,6 +334,10 @@ export function scheduleText(schedule: unknown): string {
   // Also a missing field: never "none", since every sample has it.
   if (typeof schedule !== "object") return unreadable;
   const s = schedule as Raw;
+  // A key Amp doesn't document may change what the window means (#314 L1).
+  if (Object.keys(s).some((k) => !SCHEDULE_KEYS.includes(k))) {
+    return unreadable;
+  }
   const start = TIME.exec(str(s.start) ?? "");
   const stop = TIME.exec(str(s.stop) ?? "");
   const zone = str(s.timeZone);

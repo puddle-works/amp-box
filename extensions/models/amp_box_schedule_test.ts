@@ -192,7 +192,7 @@ Deno.test("AC1: days read as text or as a list of weekdays, and one bad part mak
   // fri-mon wraps past Sunday; days are shown in week order.
   assertEquals(at("fri-mon,wed"), "08:00-18:00 mon,wed,fri-sun Europe/London");
   assertEquals(at(["wed", "mon", "tue"]), "08:00-18:00 mon-wed Europe/London");
-  for (const every of [null, undefined, "", [], "mon-sun"]) {
+  for (const every of [null, undefined, "mon-sun", ["mon", "tue-sun"]]) {
     assertEquals(at(every), "08:00-18:00 daily Europe/London", String(every));
   }
   // Seconds of :00 are dropped; anything else isn't a time it can show.
@@ -218,6 +218,57 @@ Deno.test("AC1: days read as text or as a list of weekdays, and one bad part mak
   for (const s of unreadable) {
     assertEquals(scheduleText(s), "schedule unreadable", JSON.stringify(s));
   }
+});
+
+Deno.test("#314 L1: a schedule with any key Amp doesn't document is unreadable, never shown as active", () => {
+  // Only start, stop, timeZone, days, nextStart and nextStop are documented.
+  assertEquals(
+    scheduleText(documented("08:00", "18:00", "UTC")),
+    "08:00-18:00 daily UTC",
+  );
+  for (
+    const extra of [
+      { enabled: false },
+      { paused: true },
+      { Start: "09:00" },
+      { awakeUntil: null },
+    ]
+  ) {
+    assertEquals(
+      scheduleText({ ...documented("08:00", "18:00", "UTC"), ...extra }),
+      "schedule unreadable",
+      JSON.stringify(extra),
+    );
+  }
+});
+
+Deno.test("#314 L2: an empty days list or empty days text is unreadable, not taken as every day", () => {
+  for (const days of [[], ""]) {
+    assertEquals(
+      scheduleText(documented("08:00", "18:00", "UTC", days)),
+      "schedule unreadable",
+      JSON.stringify(days),
+    );
+  }
+  // No days at all, or null, is every day, as `--days` left out is.
+  const every = documented("08:00", "18:00", "UTC");
+  assertEquals(scheduleText(every), "08:00-18:00 daily UTC");
+  const { days: _, ...missing } = every;
+  assertEquals(scheduleText(missing), "08:00-18:00 daily UTC");
+});
+
+Deno.test("#314 L3: a zone in another case than Amp's is unreadable", () => {
+  for (const zone of ["europe/london", "Europe/london", "utc"]) {
+    assertEquals(
+      scheduleText(documented("08:00", "18:00", zone)),
+      "schedule unreadable",
+      zone,
+    );
+  }
+  assertEquals(
+    scheduleText(documented("08:00", "18:00", "Europe/London")),
+    "08:00-18:00 daily Europe/London",
+  );
 });
 
 Deno.test('AC5: asked "amp box schedules", each box\'s line gives its schedule', async () => {

@@ -6,8 +6,10 @@
  * @module
  */
 import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
+import { z } from "npm:zod@4";
 import { assertSpyCallArgs, stub } from "jsr:@std/testing@1.0.21/mock";
 import {
+  argsWithSettings,
   behaviour,
   type GlobalArgs,
   GlobalArgsSchema,
@@ -66,6 +68,26 @@ Deno.test("run arguments take the model's settings swamp passes with them, and r
   }
 });
 
+Deno.test("#314 L3: arguments built with a setting take it, with its own type, optional, and stay strict", () => {
+  // The model has no settings yet, so check the builder with a stand-in one.
+  const settings = z.object({ region: z.enum(["eu", "us"]) });
+  const schema = argsWithSettings(settings, { approve: z.boolean() });
+  assertEquals(Object.keys(schema.shape).sort(), ["approve", "region"]);
+  assertEquals(schema.safeParse({ approve: true, region: "eu" }).success, true);
+  // Optional: swamp may pass the setting or not.
+  assertEquals(schema.safeParse({ approve: true }).success, true);
+  // Its own type: a setting of the wrong value is refused here too.
+  assertEquals(
+    schema.safeParse({ approve: true, region: "mars" }).success,
+    false,
+  );
+  // Strict: any other key is refused.
+  assertEquals(
+    schema.safeParse({ approve: true, aprove: true }).success,
+    false,
+  );
+});
+
 Deno.test("run arguments apply the specification defaults", () => {
   assertEquals(RunArgsSchema.parse(REQUIRED), {
     runningOnly: false,
@@ -110,7 +132,9 @@ Deno.test("run arguments reject values of the wrong type", () => {
 Deno.test("run writes one result resource with the arguments it ran with", async () => {
   using runStub = stub(behaviour, "run", () => Promise.resolve([]));
   const args = RunArgsSchema.parse(REQUIRED);
-  const writes: Array<{ specName: string; name: string; data: Record<string, unknown> }> = [];
+  const writes: Array<
+    { specName: string; name: string; data: Record<string, unknown> }
+  > = [];
   const out = await model.methods.run.execute(args, {
     globalArgs: SETTINGS,
     // Like swamp's store, refuses the reserved name `latest` in any case (review H1).
@@ -132,13 +156,7 @@ Deno.test("run writes one result resource with the arguments it ran with", async
 // --- Tests of the behaviour, against a fake `amp` CLI. ---
 
 import { assertRejects, assertStringIncludes } from "jsr:@std/assert@1.0.19";
-import {
-  act,
-  type Amp,
-  projectedCost,
-  run,
-  total,
-} from "./amp_box.ts";
+import { act, type Amp, projectedCost, run, total } from "./amp_box.ts";
 
 const ID1 = "00000000-0000-4000-8000-0000000000d1";
 
@@ -184,22 +202,31 @@ function fakeAmp(boxes: FakeBox[], logText = "LOG-LINE-SECRET\n") {
   const amp: Amp = (args) => {
     calls.push(args);
     const ok = (v: unknown) =>
-      Promise.resolve({ code: 0, stdout: typeof v === "string" ? v : JSON.stringify(v), stderr: "" });
-    const find = (ref: string) => boxes.find((b) => `${b.namespace}/${b.name}` === ref);
+      Promise.resolve({
+        code: 0,
+        stdout: typeof v === "string" ? v : JSON.stringify(v),
+        stderr: "",
+      });
+    const find = (ref: string) =>
+      boxes.find((b) => `${b.namespace}/${b.name}` === ref);
     const [, cmd, ref] = args;
     if (cmd === "deploy") return ok("deployed");
     if (cmd === "list") {
       return ok(boxes.map(real));
     }
     const box = find(ref);
-    if (!box) return Promise.resolve({ code: 1, stdout: "", stderr: "no such box\n" });
+    if (!box) {
+      return Promise.resolve({ code: 1, stdout: "", stderr: "no such box\n" });
+    }
     if (cmd === "deployments") return ok(box.deployments ?? []);
     if (cmd === "show") return ok(real(box));
     if (cmd === "stop") {
       box.stopped = { reason: "manual", at: "2026-12-09T00:00:00Z" };
       return ok("stopped");
     }
-    if (cmd === "exec") return ok(args[3].includes("journalctl") ? logText : "");
+    if (cmd === "exec") {
+      return ok(args[3].includes("journalctl") ? logText : "");
+    }
     return Promise.resolve({ code: 1, stdout: "", stderr: "unexpected" });
   };
   return { amp, calls };
@@ -210,8 +237,20 @@ const RUNNING: FakeBox = {
   name: "box-a",
   size: "b1.small",
   deployments: [
-    { id: ID1, name: "app", status: "ready", deployedCommitSHA: "dc0fd3aabe9c1f5f", root: "" },
-    { id: "00000000-0000-4000-8000-0000000000d2", name: "app-events", status: "ready", deployedCommitSHA: "abc1234ffff", root: "receiver" },
+    {
+      id: ID1,
+      name: "app",
+      status: "ready",
+      deployedCommitSHA: "dc0fd3aabe9c1f5f",
+      root: "",
+    },
+    {
+      id: "00000000-0000-4000-8000-0000000000d2",
+      name: "app-events",
+      status: "ready",
+      deployedCommitSHA: "abc1234ffff",
+      root: "receiver",
+    },
   ],
 };
 const STOPPED: FakeBox = {
@@ -224,8 +263,17 @@ const box = (b: FakeBox): FakeBox => structuredClone(b);
 const args = (over: Record<string, unknown> = {}) => RunArgsSchema.parse(over);
 
 Deno.test("review H2: amp printing something that isn't JSON fails, never an empty list", async () => {
-  const notJson: Amp = () => Promise.resolve({ code: 0, stdout: "Signed out. Run amp login.\n", stderr: "" });
-  await assertRejects(() => run(args(), SETTINGS, notJson), Error, "amp boxes list did not print JSON");
+  const notJson: Amp = () =>
+    Promise.resolve({
+      code: 0,
+      stdout: "Signed out. Run amp login.\n",
+      stderr: "",
+    });
+  await assertRejects(
+    () => run(args(), SETTINGS, notJson),
+    Error,
+    "amp boxes list did not print JSON",
+  );
 });
 
 Deno.test("AC1: lists each box with status, deployments, commit, cost and the total", async () => {
@@ -255,19 +303,35 @@ Deno.test("AC3: no boxes, or none running when asked, gives no items, and both r
   const { amp } = fakeAmp([]);
   assertEquals(await run(args(), SETTINGS, amp), []);
   const { amp: allStopped } = fakeAmp([box(STOPPED)]);
-  assertEquals(await run(args({ runningOnly: true }), SETTINGS, allStopped), []);
+  assertEquals(
+    await run(args({ runningOnly: true }), SETTINGS, allStopped),
+    [],
+  );
   assertEquals((await run(args(), SETTINGS, allStopped)).length, 1);
-  const files = ["workflow-amp-box-recipe.yaml", "workflow-amp-box-running-recipe.yaml"];
+  const files = [
+    "workflow-amp-box-recipe.yaml",
+    "workflow-amp-box-running-recipe.yaml",
+  ];
   for (const f of files) {
-    const text = await Deno.readTextFile(new URL(`../../workflows/${f}`, import.meta.url));
-    const tag = /puddlerouterRecipe: '(.*)'$/m.exec(text)![1].replaceAll("''", "'");
+    const text = await Deno.readTextFile(
+      new URL(`../../workflows/${f}`, import.meta.url),
+    );
+    const tag = /puddlerouterRecipe: '(.*)'$/m.exec(text)![1].replaceAll(
+      "''",
+      "'",
+    );
     assertEquals(JSON.parse(tag).empty, "No Amp boxes available", f);
   }
 });
 
 Deno.test("cost: a box with a schedule is unknown until its shape is seen, even stopped by hand, a manual stop costs $0, unknown is left out", async () => {
   // v2: no sample shows a populated schedule, so it can't be read (ADR 0003).
-  const weekdays = { start: "09:00", stop: "18:00", days: ["mon", "tue", "wed", "thu", "fri"], timeZone: "Europe/London" };
+  const weekdays = {
+    start: "09:00",
+    stop: "18:00",
+    days: ["mon", "tue", "wed", "thu", "fri"],
+    timeZone: "Europe/London",
+  };
   assertEquals(projectedCost("b1.large", weekdays, null), null);
   assertEquals(projectedCost("b1.large", weekdays, "schedule"), null);
   assertEquals(projectedCost("b1.large", weekdays, "manual"), null);
@@ -275,17 +339,27 @@ Deno.test("cost: a box with a schedule is unknown until its shape is seen, even 
   assertEquals(projectedCost("b1.large", null, "schedule"), 100);
   assertEquals(projectedCost("b1.small", null, "manual"), 0);
   assertEquals(projectedCost("b9.huge", null, null), null);
-  const { amp } = fakeAmp([box(RUNNING), { ...box(STOPPED), size: "b9.huge", stopped: null }]);
+  const { amp } = fakeAmp([box(RUNNING), {
+    ...box(STOPPED),
+    size: "b9.huge",
+    stopped: null,
+  }]);
   const items = await run(args(), SETTINGS, amp);
   assertEquals(items[1].projectedText, "unknown");
-  assertEquals(total(items).totalText, "$30.00 (not counting 1 box of unknown cost)");
+  assertEquals(
+    total(items).totalText,
+    "$30.00 (not counting 1 box of unknown cost)",
+  );
 });
 
 Deno.test("running comes from stopped, not from the CLI's status", async () => {
   // The real stopped box-a reports status "idle"; so does a running box.
   const { amp } = fakeAmp([box(RUNNING), box(STOPPED)]);
   const items = await run(args(), SETTINGS, amp);
-  assertEquals(items.map((i) => [i.status, i.stoppedReason]), [["running", null], ["stopped", "manual"]]);
+  assertEquals(items.map((i) => [i.status, i.stoppedReason]), [[
+    "running",
+    null,
+  ], ["stopped", "manual"]]);
 });
 
 Deno.test("AC4: stop stops only that box and reads it back as stopped", async () => {
@@ -302,7 +376,11 @@ Deno.test("AC4: stop stops only that box and reads it back as stopped", async ()
 Deno.test("AC5: restart restarts that deployment's services, then shows its logs without storing them", async () => {
   const { amp, calls } = fakeAmp([box(RUNNING)]);
   const shown: string[] = [];
-  const actions = await act(args({ restart: "example/box-a/app" }), amp, (t) => shown.push(t));
+  const actions = await act(
+    args({ restart: "example/box-a/app" }),
+    amp,
+    (t) => shown.push(t),
+  );
   const execs = calls.filter((c) => c[1] === "exec").map((c) => c[3]);
   assertEquals(execs, [
     `sudo systemctl restart 'amp-box-deploy-${ID1}-svc-*'`,
@@ -313,8 +391,15 @@ Deno.test("AC5: restart restarts that deployment's services, then shows its logs
 });
 
 Deno.test("AC5: a stopped box is not restarted, and nothing runs on it", async () => {
-  const { amp, calls } = fakeAmp([{ ...box(RUNNING), stopped: { reason: "manual", at: "x" } }]);
-  const actions = await act(args({ restart: "example/box-a/app" }), amp, () => {});
+  const { amp, calls } = fakeAmp([{
+    ...box(RUNNING),
+    stopped: { reason: "manual", at: "x" },
+  }]);
+  const actions = await act(
+    args({ restart: "example/box-a/app" }),
+    amp,
+    () => {},
+  );
   assertEquals(calls.some((c) => c[1] === "exec"), false);
   assertStringIncludes(actions[0], "is stopped");
 });
@@ -323,7 +408,10 @@ Deno.test("AC6: with no action inputs it makes no CLI call that changes anything
   const { amp, calls } = fakeAmp([box(RUNNING), box(STOPPED)]);
   assertEquals(await act(args(), amp, () => {}), []);
   await run(args(), SETTINGS, amp);
-  assertEquals([...new Set(calls.map((c) => c[1]))].sort(), ["deployments", "list"]);
+  assertEquals([...new Set(calls.map((c) => c[1]))].sort(), [
+    "deployments",
+    "list",
+  ]);
 });
 
 Deno.test("a malformed target or a deploy without a checkout is refused before any call", async () => {
@@ -356,18 +444,34 @@ Deno.test("deploy runs in the checkout with the deployment's root, and reads it 
     return inner(a, o);
   };
   const dir = new URL(".", import.meta.url).pathname;
-  const actions = await act(args({ deploy: "example/box-a/app-events", checkout: dir }), amp, () => {});
+  const actions = await act(
+    args({ deploy: "example/box-a/app-events", checkout: dir }),
+    amp,
+    () => {},
+  );
   const deploy = seen.find((s) => s.args[1] === "deploy")!;
-  assertEquals(deploy.args, ["boxes", "deploy", "--on", "example/box-a", "--name", "app-events", "--root", "receiver"]);
+  assertEquals(deploy.args, [
+    "boxes",
+    "deploy",
+    "--on",
+    "example/box-a",
+    "--name",
+    "app-events",
+    "--root",
+    "receiver",
+  ]);
   assertEquals(deploy.cwd, dir);
-  assertEquals(actions, ["Deployed abc1234 to example/box-a/app-events: ready"]);
+  assertEquals(actions, [
+    "Deployed abc1234 to example/box-a/app-events: ready",
+  ]);
 });
 
 Deno.test("deploy to a deployment the box doesn't list never deploys", async () => {
   const { amp, calls } = fakeAmp([box(RUNNING)]);
   const dir = new URL(".", import.meta.url).pathname;
   await assertRejects(
-    () => act(args({ deploy: "example/box-a/apz", checkout: dir }), amp, () => {}),
+    () =>
+      act(args({ deploy: "example/box-a/apz", checkout: dir }), amp, () => {}),
     Error,
     "no deployment apz",
   );
@@ -375,10 +479,14 @@ Deno.test("deploy to a deployment the box doesn't list never deploys", async () 
 });
 
 Deno.test("deploy to a box stopped by hand is refused before any deploy", async () => {
-  const { amp, calls } = fakeAmp([{ ...box(RUNNING), stopped: { reason: "manual", at: "x" } }]);
+  const { amp, calls } = fakeAmp([{
+    ...box(RUNNING),
+    stopped: { reason: "manual", at: "x" },
+  }]);
   const dir = new URL(".", import.meta.url).pathname;
   await assertRejects(
-    () => act(args({ deploy: "example/box-a/app", checkout: dir }), amp, () => {}),
+    () =>
+      act(args({ deploy: "example/box-a/app", checkout: dir }), amp, () => {}),
     Error,
     "is stopped (manual)",
   );
@@ -392,13 +500,25 @@ Deno.test("stop of a box that doesn't exist stops nothing", async () => {
 });
 
 Deno.test("each agreed phrase matches exactly one recipe", async () => {
-  const files = ["workflow-amp-box-recipe.yaml", "workflow-amp-box-running-recipe.yaml"];
+  const files = [
+    "workflow-amp-box-recipe.yaml",
+    "workflow-amp-box-running-recipe.yaml",
+  ];
   const patterns = await Promise.all(files.map(async (f) => {
-    const text = await Deno.readTextFile(new URL(`../../workflows/${f}`, import.meta.url));
-    const tag = JSON.parse(/puddlerouterRecipe: '(.*)'$/m.exec(text)![1].replaceAll("''", "'"));
+    const text = await Deno.readTextFile(
+      new URL(`../../workflows/${f}`, import.meta.url),
+    );
+    const tag = JSON.parse(
+      /puddlerouterRecipe: '(.*)'$/m.exec(text)![1].replaceAll("''", "'"),
+    );
     return new RegExp(`^(?:${tag.pattern})$`, "i");
   }));
-  for (const phrase of ["list my amp boxes with cost", "which amp boxes are running"]) {
+  for (
+    const phrase of [
+      "list my amp boxes with cost",
+      "which amp boxes are running",
+    ]
+  ) {
     assertEquals(patterns.filter((p) => p.test(phrase)).length, 1, phrase);
   }
 });
@@ -406,17 +526,39 @@ Deno.test("each agreed phrase matches exactly one recipe", async () => {
 Deno.test("deploy with an empty root passes no --root", async () => {
   const { amp, calls } = fakeAmp([box(RUNNING)]);
   const dir = new URL(".", import.meta.url).pathname;
-  await act(args({ deploy: "example/box-a/app", checkout: dir }), amp, () => {});
-  assertEquals(calls.find((c) => c[1] === "deploy"), ["boxes", "deploy", "--on", "example/box-a", "--name", "app"]);
+  await act(
+    args({ deploy: "example/box-a/app", checkout: dir }),
+    amp,
+    () => {},
+  );
+  assertEquals(calls.find((c) => c[1] === "deploy"), [
+    "boxes",
+    "deploy",
+    "--on",
+    "example/box-a",
+    "--name",
+    "app",
+  ]);
 });
 
 Deno.test("a failure after an action names what was already done", async () => {
   const { amp: inner } = fakeAmp([box(RUNNING)]);
   const amp: Amp = (a, o) =>
-    a[1] === "stop" ? Promise.resolve({ code: 1, stdout: "", stderr: "denied\n" }) : inner(a, o);
+    a[1] === "stop"
+      ? Promise.resolve({ code: 1, stdout: "", stderr: "denied\n" })
+      : inner(a, o);
   const dir = new URL(".", import.meta.url).pathname;
   await assertRejects(
-    () => act(args({ deploy: "example/box-a/app", checkout: dir, stop: "example/box-a" }), amp, () => {}),
+    () =>
+      act(
+        args({
+          deploy: "example/box-a/app",
+          checkout: dir,
+          stop: "example/box-a",
+        }),
+        amp,
+        () => {},
+      ),
     Error,
     "done before it: Deployed dc0fd3a",
   );
@@ -432,7 +574,8 @@ Deno.test("the written result keeps no ids, paths or log lines from the CLI", as
 });
 
 Deno.test("a failed CLI call fails with the CLI's first stderr line", async () => {
-  const amp: Amp = () => Promise.resolve({ code: 1, stdout: "", stderr: "Not signed in\nmore\n" });
+  const amp: Amp = () =>
+    Promise.resolve({ code: 1, stdout: "", stderr: "Not signed in\nmore\n" });
   await assertRejects(() => run(args(), SETTINGS, amp), Error, "Not signed in");
 });
 
