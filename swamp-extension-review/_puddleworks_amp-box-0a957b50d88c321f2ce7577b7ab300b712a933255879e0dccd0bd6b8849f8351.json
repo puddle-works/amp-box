@@ -1,0 +1,82 @@
+{
+  "extension": "@puddleworks/amp-box",
+  "version": "2026.12.28.1",
+  "reviewedAt": "2026-12-28T06:11:31Z",
+  "dimensions": [
+    {
+      "id": "credentials-secrets",
+      "verdict": "pass",
+      "note": "Delta review of e7d9f96..b4ee400 (RunArgsSchema written as a literal strictObject, Y1028 a-2) on 165d579, which I passed; package hash 0a957b50...8351; by T-01a26dd1, which never built amp-box. Unchanged by the delta: only the run arguments' source form changed."
+    },
+    {
+      "id": "logging-quality",
+      "verdict": "pass",
+      "note": "Delta review of e7d9f96..b4ee400 (RunArgsSchema written as a literal strictObject, Y1028 a-2) on 165d579, which I passed; package hash 0a957b50...8351; by T-01a26dd1, which never built amp-box. Unchanged."
+    },
+    {
+      "id": "error-handling",
+      "verdict": "pass",
+      "note": "Delta review of e7d9f96..b4ee400 (RunArgsSchema written as a literal strictObject, Y1028 a-2) on 165d579, which I passed; package hash 0a957b50...8351; by T-01a26dd1, which never built amp-box. Unchanged: schedule reading and read-back confirmation are untouched."
+    },
+    {
+      "id": "testing-completeness",
+      "verdict": "pass",
+      "note": "Delta review of e7d9f96..b4ee400 (RunArgsSchema written as a literal strictObject, Y1028 a-2) on 165d579, which I passed; package hash 0a957b50...8351; by T-01a26dd1, which never built amp-box. Fresh Y620 copy, Y912, offline: e7d9f96 50/0, red (head tests on e7d9f96 code) 49/1 with the source-text test failing, head 50/0, fmt/lint/check clean. My 6 schema mutants (z.object, looseObject, catchall, spread back, built by extend, a changed default) all caught."
+    },
+    {
+      "id": "idempotency-resilience",
+      "verdict": "pass",
+      "note": "Delta review of e7d9f96..b4ee400 (RunArgsSchema written as a literal strictObject, Y1028 a-2) on 165d579, which I passed; package hash 0a957b50...8351; by T-01a26dd1, which never built amp-box. Unchanged."
+    },
+    {
+      "id": "api-contracts",
+      "verdict": "pass",
+      "note": "Delta review of e7d9f96..b4ee400 (RunArgsSchema written as a literal strictObject, Y1028 a-2) on 165d579, which I passed; package hash 0a957b50...8351; by T-01a26dd1, which never built amp-box. The run arguments behave identically to e7d9f96: the same 14 keys, an identical JSON Schema, equal parse results on 12 of 12 cases, and the same defaults for {}."
+    },
+    {
+      "id": "resource-management",
+      "verdict": "pass",
+      "note": "Delta review of e7d9f96..b4ee400 (RunArgsSchema written as a literal strictObject, Y1028 a-2) on 165d579, which I passed; package hash 0a957b50...8351; by T-01a26dd1, which never built amp-box. Unchanged."
+    },
+    {
+      "id": "published-surface-hygiene",
+      "verdict": "pass",
+      "note": "Delta review of e7d9f96..b4ee400 (RunArgsSchema written as a literal strictObject, Y1028 a-2) on 165d579, which I passed; package hash 0a957b50...8351; by T-01a26dd1, which never built amp-box. ADR 0006 records the literal schema, why (swamp reads arguments from source; partial-method-listing on 20261228.034846.0) and the rule for a future setting (FB-009). The README never named the removed helper. PTL's 6 hits are the known unpackaged lines."
+    },
+    {
+      "id": "schema-strictness",
+      "verdict": "pass",
+      "note": "Delta review of e7d9f96..b4ee400 (RunArgsSchema written as a literal strictObject, Y1028 a-2) on 165d579, which I passed; package hash 0a957b50...8351; by T-01a26dd1, which never built amp-box. RunArgsSchema is a literal z.strictObject with every input written out, no spread or call. Unknown keys and wrong types are refused, {} parses with the defaults. A source-text test pins the literal form, and any future setting must appear in it, optional."
+    },
+    {
+      "id": "lifetime-gc",
+      "verdict": "pass",
+      "note": "Delta review of e7d9f96..b4ee400 (RunArgsSchema written as a literal strictObject, Y1028 a-2) on 165d579, which I passed; package hash 0a957b50...8351; by T-01a26dd1, which never built amp-box. Unchanged."
+    },
+    {
+      "id": "crud-completeness",
+      "verdict": "pass",
+      "note": "Delta review of e7d9f96..b4ee400 (RunArgsSchema written as a literal strictObject, Y1028 a-2) on 165d579, which I passed; package hash 0a957b50...8351; by T-01a26dd1, which never built amp-box. Unchanged."
+    },
+    {
+      "id": "preflight-checks",
+      "verdict": "pass",
+      "note": "Delta review of e7d9f96..b4ee400 (RunArgsSchema written as a literal strictObject, Y1028 a-2) on 165d579, which I passed; package hash 0a957b50...8351; by T-01a26dd1, which never built amp-box. Unchanged: inputs are checked before any call."
+    },
+    {
+      "id": "instance-names",
+      "verdict": "pass",
+      "note": "Delta review of e7d9f96..b4ee400 (RunArgsSchema written as a literal strictObject, Y1028 a-2) on 165d579, which I passed; package hash 0a957b50...8351; by T-01a26dd1, which never built amp-box. Unchanged."
+    },
+    {
+      "id": "data-access",
+      "verdict": "pass",
+      "note": "Delta review of e7d9f96..b4ee400 (RunArgsSchema written as a literal strictObject, Y1028 a-2) on 165d579, which I passed; package hash 0a957b50...8351; by T-01a26dd1, which never built amp-box. Unchanged."
+    },
+    {
+      "id": "version-upgrades",
+      "verdict": "pass",
+      "note": "Delta review of e7d9f96..b4ee400 (RunArgsSchema written as a literal strictObject, Y1028 a-2) on 165d579, which I passed; package hash 0a957b50...8351; by T-01a26dd1, which never built amp-box. Version 2026.12.28.1, unpublished, unchanged. No setting or input change, so no new upgrade entry is needed."
+    }
+  ]
+}
