@@ -28,8 +28,14 @@ export const GlobalArgsSchema = z.object({});
 /** The settings, as the run method receives them. */
 export type GlobalArgs = z.infer<typeof GlobalArgsSchema>;
 
-/** Arguments for `run` — one per specification input. */
-export const RunArgsSchema = z.object({
+/**
+ * Arguments for `run` — one per specification input. swamp hands a method the
+ * settings with its inputs, so each setting is accepted here too, with its own
+ * type and optional; the method still reads settings from `globalArgs`. Any
+ * other key is refused (ADR 0006).
+ */
+export const RunArgsSchema = z.strictObject({
+  ...GlobalArgsSchema.partial().shape,
   runningOnly: z.boolean().default(false).describe(
     "List only boxes that are running.",
   ),
@@ -241,24 +247,87 @@ async function callJson(amp: Amp, args: string[]): Promise<unknown> {
 type Raw = Record<string, unknown>;
 const str = (v: unknown): string | null => typeof v === "string" ? v : null;
 
+/** A time as `HH:MM`, or `HH:MM:00`, whose seconds are dropped. */
+const TIME = /^([01]\d|2[0-3]):([0-5]\d)(?::00)?$/;
+
 /**
- * How the listing shows a box's schedule: "none" for `null`, else "schedule
- * unreadable", also when the field is missing, since every sample has it.
- *
- * No sample of a box with a schedule has been seen: every box in the samples
- * of `amp boxes list` and `show` had `schedule: null`. So a schedule that
- * isn't null can't be read until a real sample shows its shape (ADR 0003).
- * This is the one place to teach it.
+ * Weekday numbers (0 is mon) for days as `amp boxes schedule --days` takes
+ * them, lists and ranges that may wrap past Sunday, such as fri-mon. Null
+ * when they aren't that.
+ */
+function expandDays(days: string): number[] | null {
+  const text = days.toLowerCase();
+  if (!DAYS.test(text)) return null;
+  const set = new Set<number>();
+  for (const part of text.split(",")) {
+    const [a, b = a] = part.split("-").map((d) => WEEKDAYS.indexOf(d));
+    for (let d = a;; d = (d + 1) % 7) {
+      set.add(d);
+      if (d === b) break;
+    }
+  }
+  return [...set].sort((x, y) => x - y);
+}
+
+/**
+ * Days in words, in week order: "daily" for none or all seven, runs of
+ * three or more as a range (mon-fri), the rest listed (sat,sun).
+ */
+function daysText(days: number[]): string {
+  if (days.length === 0 || days.length === 7) return "daily";
+  const parts: string[] = [];
+  for (let i = 0; i < days.length;) {
+    let j = i;
+    while (j + 1 < days.length && days[j + 1] === days[j] + 1) j++;
+    if (j - i >= 2) parts.push(`${WEEKDAYS[days[i]]}-${WEEKDAYS[days[j]]}`);
+    else for (let k = i; k <= j; k++) parts.push(WEEKDAYS[days[k]]);
+    i = j + 1;
+  }
+  return parts.join(",");
+}
+
+/** A schedule's `days`: empty for every day, or null when it can't be read. */
+function readDays(days: unknown): number[] | null {
+  if (days === null || days === undefined || days === "") return [];
+  if (typeof days === "string") return expandDays(days);
+  if (!Array.isArray(days) || !days.every((d) => typeof d === "string")) {
+    return null;
+  }
+  return days.length ? expandDays(days.join(",")) : [];
+}
+
+/**
+ * How the listing shows a box's schedule: "none" for `null`; its window, days
+ * and zone, such as "08:00-18:00 mon-fri Europe/London", when it has the
+ * shape Amp's Box documentation gives (`start`, `stop`, `timeZone` and
+ * `days`); else "schedule unreadable", also when the field is missing. It
+ * never shows a guessed time: one part it can't read makes the whole
+ * schedule unreadable (ADR 0006, which replaces part of ADR 0003).
  */
 export function scheduleText(schedule: unknown): string {
-  return schedule === null ? "none" : "schedule unreadable";
+  if (schedule === null) return "none";
+  const unreadable = "schedule unreadable";
+  // Also a missing field: never "none", since every sample has it.
+  if (typeof schedule !== "object") return unreadable;
+  const s = schedule as Raw;
+  const start = TIME.exec(str(s.start) ?? "");
+  const stop = TIME.exec(str(s.stop) ?? "");
+  const zone = str(s.timeZone);
+  const days = readDays(s.days);
+  if (!start || !stop || zone === null || !ZONE.test(zone) || !days) {
+    return unreadable;
+  }
+  return `${start[1]}:${start[2]}-${stop[1]}:${stop[2]} ${
+    daysText(days)
+  } ${zone}`;
 }
 
 /**
  * Projected US dollars for 30 days: the size's price for a box that runs all
  * the time, $0 for one with no schedule stopped for any reason, as agreed.
  * Null when it can't be told, including any box with a schedule, even one
- * stopped by hand, since a schedule can't be read yet (ADR 0003).
+ * stopped by hand: the schedule is shown, but its share of the week isn't
+ * costed yet (ADR 0003, ADR 0006).
  */
 export function projectedCost(
   size: string,
@@ -597,8 +666,9 @@ export function scheduleChange(args: RunArgs): ScheduleChange | null {
       "--tz",
       args.scheduleTz,
     ],
+    // The same words the listing shows, so the read-back can confirm it.
     text: `${args.scheduleOn}-${args.scheduleOff} ${
-      days || "daily"
+      daysText(expandDays(days || "mon-sun")!)
     } ${args.scheduleTz}`,
   };
 }
@@ -638,8 +708,9 @@ async function changeSchedule(
     );
     throw e;
   }
-  // A clear must read back as none; a schedule as anything but none.
-  const confirmed = c.text === "none" ? after === "none" : after !== "none";
+  // Confirmed only when the read-back shows what was asked for: none after a
+  // clear, the same times, days and zone after a set (ADR 0006).
+  const confirmed = after === c.text;
   actions.push(
     confirmed
       ? `Set ${c.box}'s schedule to ${c.text}: before ${before}; read back ${after}`
@@ -662,7 +733,7 @@ interface MethodContext {
 /** The `@puddleworks/amp-box` model: one `run` method that writes one result. */
 export const model = {
   type: "@puddleworks/amp-box",
-  version: "2026.12.24.3",
+  version: "2026.12.28.1",
   globalArguments: GlobalArgsSchema,
   upgrades: [
     {
@@ -686,6 +757,12 @@ export const model = {
     {
       toVersion: "2026.12.24.3",
       description: "Only the tests changed; no setting or input changes",
+      upgradeAttributes: (old: Record<string, unknown>) => old,
+    },
+    {
+      toVersion: "2026.12.28.1",
+      description:
+        "Shows each box's schedule (times, days and time zone) and confirms a change only when the read-back matches; the run inputs refuse unknown keys. No setting or input changes (#314, ADR 0006)",
       upgradeAttributes: (old: Record<string, unknown>) => old,
     },
   ],

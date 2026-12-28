@@ -36,10 +36,9 @@ stopped by hand costs $0, unless it has a run schedule. A box of an unknown size
 out of the total.
 
 **A box with a run schedule also shows "unknown" for now**, even one stopped
-by hand, since its schedule may start it again. Its cost would be
-its share of the week, but no real example of a box with a schedule has been
-seen yet, so the package can't read a schedule's times (see "Run schedules"
-below). Version 1 guessed the format; version 2 doesn't.
+by hand, since its schedule may start it again. Its cost would be its share of
+the week. The listing now shows the schedule's times (see "Run schedules"
+below), but working out that share is left for a later version (ADR 0006).
 
 These are the published prices: an Enterprise workspace pays its own orb
 rate. Time a box spends running outside its schedule after
@@ -64,14 +63,16 @@ is checked before anything runs:
 
 ### Run schedules
 
-The listing shows each box's schedule: "none" when it has none (it runs all the
-time), or "schedule unreadable" when it has one.
+**The listing shows each box's schedule** (version 2026.12.28.1): "none" when
+it has none (it runs all the time), or its start and stop times, days and time
+zone, such as "08:00-18:00 mon-fri Europe/London". "daily" means every day.
+Days are shown in week order, so "fri-mon,wed" shows as "mon,wed,fri-sun".
 
-**It can't yet show a schedule's times.** Every box in the real examples the
-package was built from had no schedule, so the way amp reports one is unknown.
-Rather than guess, the listing says "schedule unreadable", never "none", and the
-box's cost is "unknown". Showing the times waits for a real example of a box
-with a schedule (ADR 0003).
+It reads the schedule in the shape Amp's Box documentation gives for
+`amp boxes list` and `show`: `start`, `stop`, `timeZone` and `days`. No real
+example of a box with a schedule has been seen yet, so if amp reports one in
+any other way, even one part of it, the listing says "schedule unreadable"
+rather than guess, never "none" (ADR 0006).
 
 To set a schedule, name the box and give the start and stop times and the time
 zone, plus the weekdays if not every day:
@@ -83,13 +84,19 @@ swamp behavior run amp-box-model run \
   --input scheduleTz=Europe/London
 ```
 
+Only the inputs this extension has are accepted: a mistyped name, such as
+`aprove`, is refused rather than ignored (ADR 0006).
+
 Without `--input approve=true`, that only says what it would change ("Would set
 ...; nothing changed"). Run it again with `approve=true` to change it. To remove
 a schedule, use `--input scheduleClear=true` instead of the times.
 
 Each change reads the box before and after, and the result records both, such as
 "Set <namespace>/<box>'s schedule to 08:00-18:00 mon-fri Europe/London: before
-none; read back schedule unreadable". Any schedule input without `schedule`
+none; read back 08:00-18:00 mon-fri Europe/London". It says "Set" only when the
+read-back shows the same times, days and zone it asked for, or none after a
+clear; otherwise it says the change "is not confirmed", with what it read back.
+Any schedule input without `schedule`
 naming a box is refused, and so is anything unclear: a time that isn't HH:MM,
 the same start and stop, a missing time zone, or weekdays that aren't like
 `mon-fri`. Only that one box is changed. A schedule stops and starts the box,
@@ -127,8 +134,9 @@ Version 2's spec (run schedules, #314): request
 with its process notes redacted, since they named real Boxes; a test checks the
 hash. The decisions for version 2 are in [docs/adr](docs/adr): what version 2
 leaves alone (0001), why a schedule change needs `approve` (0002), reading a
-schedule (0003), which environment amp gets (0004), and why it is public with
-its history kept (0005).
+schedule (0003, partly replaced by 0006), which environment amp gets (0004), why
+it is public with its history kept (0005), and how it now shows a schedule's
+times and checks its inputs (0006).
 
 **How amp signs in (Mark's choice (c) for Q314-CRED, ADR 0004).** Four amp
 commands run with only `PATH`, `HOME` and the XDG folders: `amp boxes list`,

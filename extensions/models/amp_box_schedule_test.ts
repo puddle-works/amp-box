@@ -34,12 +34,39 @@ const LIST = read("boxes-list.json") as Record<string, unknown>[];
 const DEPLOYMENTS = read("boxes-deployments.json");
 const B1 = "CANARY_NAMESPACE/CANARY_NAME_1";
 const B2 = "CANARY_NAMESPACE/CANARY_NAME_2";
-/** A schedule in some shape no sample has shown. */
+/** A schedule in a shape Amp's documentation doesn't describe. */
 const SOME_SCHEDULE = { canary: "a populated schedule, shape unknown" };
 
 /**
- * Stand-in (e). `boxes schedule` sets the box's schedule to SOME_SCHEDULE,
- * or null with --clear, so a read-back sees the change.
+ * A schedule in the shape Amp's Box documentation gives for `amp boxes show`
+ * and `list`: start, stop, timeZone, days, nextStart and nextStop (ADR 0006).
+ */
+const documented = (
+  start: string,
+  stop: string,
+  timeZone: string,
+  days: unknown = null,
+) => ({
+  start,
+  stop,
+  timeZone,
+  days,
+  nextStart: "2026-12-29T08:00:00.000Z",
+  nextStop: "2026-12-29T18:00:00.000Z",
+});
+const WEEKDAYS_9_TO_6 = documented("09:00", "18:00", "Europe/London", [
+  "mon",
+  "tue",
+  "wed",
+  "thu",
+  "fri",
+]);
+
+/**
+ * Stand-in (e). `boxes schedule` sets the box's schedule, in the documented
+ * shape, to the times, days and zone it was given, or null with --clear, so a
+ * read-back sees the change. `daysAsList` answers days as a list of weekdays
+ * instead of the text given; `scheduleOdd` answers in an undocumented shape.
  */
 function fake(
   opts: {
@@ -48,6 +75,8 @@ function fake(
     scheduleNoop?: boolean;
     /** `boxes show` fails once a schedule call has run. */
     showFailsAfter?: boolean;
+    daysAsList?: string[];
+    scheduleOdd?: boolean;
   } = {},
 ) {
   const boxes = structuredClone(LIST);
@@ -87,8 +116,21 @@ function fake(
           stderr: "Error: invalid time zone\n",
         });
       }
+      const flag = (name: string) => {
+        const i = args.indexOf(name);
+        return i < 0 ? null : args[i + 1];
+      };
       if (!opts.scheduleNoop) {
-        box.schedule = args.includes("--clear") ? null : SOME_SCHEDULE;
+        box.schedule = args.includes("--clear")
+          ? null
+          : opts.scheduleOdd
+          ? SOME_SCHEDULE
+          : documented(
+            flag("--on")!,
+            flag("--off")!,
+            flag("--tz")!,
+            opts.daysAsList ?? flag("--days"),
+          );
       }
       return ok("");
     }
@@ -107,7 +149,7 @@ const SET = {
 };
 const noShow = () => {};
 
-Deno.test("AC1: the listing shows each box's schedule, or none, and a schedule it can't read says so", async () => {
+Deno.test("AC1: the listing shows each box's schedule, its start and stop times, days and time zone, or none", async () => {
   const f = fake();
   let items = await run(args(), {}, f.amp);
   assertEquals(items.map((i) => [i.box, i.schedule]), [
@@ -116,12 +158,21 @@ Deno.test("AC1: the listing shows each box's schedule, or none, and a schedule i
     ["CANARY_NAMESPACE/CANARY_NAME_3", "none"],
     ["CANARY_NAMESPACE/CANARY_NAME_4", "none"],
   ]);
-  // A populated schedule, in a shape no sample has shown, is never "none".
+  // A schedule in the documented shape is shown: times, days and zone.
+  f.boxes[0].schedule = WEEKDAYS_9_TO_6;
+  f.boxes[1].schedule = documented("22:00", "06:00", "America/New_York");
+  items = await run(args(), {}, f.amp);
+  assertEquals(items.map((i) => i.schedule).slice(0, 2), [
+    "09:00-18:00 mon-fri Europe/London",
+    "22:00-06:00 daily America/New_York",
+  ]);
+  // Its cost is still unknown, and left out of the total (ADR 0006).
+  assertEquals(items[0].projectedText, "unknown");
+  assertStringIncludes(total(items).totalText, "not counting 2 boxes");
+  // A populated schedule in any other shape is never "none", nor a guess.
   f.boxes[0].schedule = SOME_SCHEDULE;
   items = await run(args(), {}, f.amp);
   assertEquals(items[0].schedule, "schedule unreadable");
-  assertEquals(items[0].projectedText, "unknown");
-  assertStringIncludes(total(items).totalText, "not counting 1 box");
   // A box without the field isn't in the sampled shape: never "none".
   assertEquals(scheduleText(undefined), "schedule unreadable");
   // (box 3 runs; box 2 was stopped by hand.)
@@ -130,6 +181,56 @@ Deno.test("AC1: the listing shows each box's schedule, or none, and a schedule i
   assertEquals(items[2].schedule, "schedule unreadable");
   assertEquals(items[2].projectedText, "unknown");
   assertEquals(scheduleText({}), "schedule unreadable");
+});
+
+Deno.test("AC1: days read as text or as a list of weekdays, and one bad part makes the schedule unreadable, never a guess", () => {
+  const at = (days: unknown) =>
+    scheduleText(documented("08:00", "18:00", "Europe/London", days));
+  assertEquals(at("mon-fri"), "08:00-18:00 mon-fri Europe/London");
+  assertEquals(at("SAT,SUN"), "08:00-18:00 sat,sun Europe/London");
+  assertEquals(at(["sat", "sun"]), "08:00-18:00 sat,sun Europe/London");
+  // fri-mon wraps past Sunday; days are shown in week order.
+  assertEquals(at("fri-mon,wed"), "08:00-18:00 mon,wed,fri-sun Europe/London");
+  assertEquals(at(["wed", "mon", "tue"]), "08:00-18:00 mon-wed Europe/London");
+  for (const every of [null, undefined, "", [], "mon-sun"]) {
+    assertEquals(at(every), "08:00-18:00 daily Europe/London", String(every));
+  }
+  // Seconds of :00 are dropped; anything else isn't a time it can show.
+  assertEquals(
+    scheduleText(documented("08:00:00", "18:30:00", "UTC")),
+    "08:00-18:30 daily UTC",
+  );
+  const unreadable = [
+    documented("8:00", "18:00", "UTC"),
+    documented("08:00", "24:00", "UTC"),
+    documented("08:00", "18:00:30", "UTC"),
+    documented("08:00", "18:00", "Mars/Olympus Mons"),
+    documented("08:00", "18:00", "UTC", "weekdays"),
+    documented("08:00", "18:00", "UTC", [1, 2, 3]),
+    documented("08:00", "18:00", "UTC", ["mon", "funday"]),
+    documented("08:00", "18:00", "UTC", [["mon"]]),
+    { start: "08:00", stop: "18:00" },
+    { stop: "18:00", timeZone: "UTC" },
+    { start: 800, stop: 1800, timeZone: "UTC" },
+    "08:00-18:00 UTC",
+    [],
+  ];
+  for (const s of unreadable) {
+    assertEquals(scheduleText(s), "schedule unreadable", JSON.stringify(s));
+  }
+});
+
+Deno.test('AC5: asked "amp box schedules", each box\'s line gives its schedule', async () => {
+  const f = fake();
+  f.boxes[0].schedule = WEEKDAYS_9_TO_6;
+  const items = await run(args(), {}, f.amp);
+  // The schedules recipe's line, "{box}: {schedule}", for each item.
+  assertEquals(items.map((i) => `${i.box}: ${i.schedule}`), [
+    `${B1}: 09:00-18:00 mon-fri Europe/London`,
+    `${B2}: none`,
+    "CANARY_NAMESPACE/CANARY_NAME_3: none",
+    "CANARY_NAMESPACE/CANARY_NAME_4: none",
+  ]);
 });
 
 Deno.test("AC2: setting a named box's schedule, approved, changes only that box and reads it back", async () => {
@@ -153,7 +254,7 @@ Deno.test("AC2: setting a named box's schedule, approved, changes only that box 
     ["boxes", "show", B1],
   ]);
   assertEquals(actions, [
-    `Set ${B1}'s schedule to 08:00-18:00 mon-fri Europe/London: before none; read back schedule unreadable`,
+    `Set ${B1}'s schedule to 08:00-18:00 mon-fri Europe/London: before none; read back 08:00-18:00 mon-fri Europe/London`,
   ]);
   // Only that box changed.
   assertEquals(f.boxes.map((b) => b.schedule !== null), [
@@ -180,12 +281,35 @@ Deno.test("AC2: setting a named box's schedule, approved, changes only that box 
     "--tz",
     "Europe/London",
   ]);
-  assertStringIncludes(daily[0], "08:00-18:00 daily Europe/London");
+  assertEquals(daily, [
+    `Set ${B1}'s schedule to 08:00-18:00 daily Europe/London: before none; read back 08:00-18:00 daily Europe/London`,
+  ]);
+  // amp may give the days back as a list: the same days are confirmed.
+  const h = fake({ daysAsList: ["mon", "wed", "fri", "sat", "sun"] });
+  const listed = await act(
+    args({ ...SET, scheduleDays: "fri-mon,wed", approve: true }),
+    h.amp,
+    noShow,
+  );
+  assertEquals(listed, [
+    `Set ${B1}'s schedule to 08:00-18:00 mon,wed,fri-sun Europe/London: before none; read back 08:00-18:00 mon,wed,fri-sun Europe/London`,
+  ]);
+});
+
+Deno.test("AC2: a set whose read-back shows other times or days, or a shape it can't read, is not confirmed", async () => {
+  const f = fake({ daysAsList: ["mon", "tue"] });
+  assertEquals(await act(args({ ...SET, approve: true }), f.amp, noShow), [
+    `Ran amp boxes schedule for ${B1} (08:00-18:00 mon-fri Europe/London), but it is not confirmed: before none; read back 08:00-18:00 mon,tue Europe/London`,
+  ]);
+  const g = fake({ scheduleOdd: true });
+  assertEquals(await act(args({ ...SET, approve: true }), g.amp, noShow), [
+    `Ran amp boxes schedule for ${B1} (08:00-18:00 mon-fri Europe/London), but it is not confirmed: before none; read back schedule unreadable`,
+  ]);
 });
 
 Deno.test("AC3: clearing a named box's schedule, approved, leaves it with none, read back", async () => {
   const f = fake();
-  f.boxes[1].schedule = SOME_SCHEDULE;
+  f.boxes[1].schedule = WEEKDAYS_9_TO_6;
   const actions = await act(
     args({ schedule: B2, scheduleClear: true, approve: true }),
     f.amp,
@@ -197,7 +321,7 @@ Deno.test("AC3: clearing a named box's schedule, approved, leaves it with none, 
     ["boxes", "show", B2],
   ]);
   assertEquals(actions, [
-    `Set ${B2}'s schedule to none: before schedule unreadable; read back none`,
+    `Set ${B2}'s schedule to none: before 09:00-18:00 mon-fri Europe/London; read back none`,
   ]);
   assertEquals(f.boxes[1].schedule, null);
 });
@@ -348,14 +472,14 @@ Deno.test("a schedule change amp says it made but the read-back contradicts is n
     `Ran amp boxes schedule for ${B1} (08:00-18:00 mon-fri Europe/London), but it is not confirmed: before none; read back none`,
   ]);
   const g = fake({ scheduleNoop: true });
-  g.boxes[1].schedule = SOME_SCHEDULE;
+  g.boxes[1].schedule = WEEKDAYS_9_TO_6;
   const clear = await act(
     args({ schedule: B2, scheduleClear: true, approve: true }),
     g.amp,
     noShow,
   );
   assertEquals(clear, [
-    `Ran amp boxes schedule for ${B2} (none), but it is not confirmed: before schedule unreadable; read back schedule unreadable`,
+    `Ran amp boxes schedule for ${B2} (none), but it is not confirmed: before 09:00-18:00 mon-fri Europe/London; read back 09:00-18:00 mon-fri Europe/London`,
   ]);
 });
 
@@ -366,7 +490,10 @@ Deno.test("a read-back that fails after amp made the change says the change was 
     Error,
     `amp boxes show failed: Error: 502 (done before it: Ran amp boxes schedule for ${B1} (08:00-18:00 mon-fri Europe/London); amp said it was done, but it couldn't be read back)`,
   );
-  assertEquals(f.boxes[0].schedule, SOME_SCHEDULE);
+  assertEquals(
+    f.boxes[0].schedule,
+    documented("08:00", "18:00", "Europe/London", "mon-fri"),
+  );
 });
 
 Deno.test("the real amp itself runs a narrow call with a cleared, narrow environment, and deploy with the whole one", async () => {
@@ -405,18 +532,18 @@ Deno.test("the real amp itself runs a narrow call with a cleared, narrow environ
   assertEquals(seen[1][1].cwd, "/c");
 });
 
-Deno.test("re-setting a box that already has a schedule is confirmed when it reads back as a schedule", async () => {
+Deno.test("re-setting a box that already has a schedule shows the old one before and the new one read back", async () => {
   const f = fake();
-  f.boxes[0].schedule = SOME_SCHEDULE;
+  f.boxes[0].schedule = WEEKDAYS_9_TO_6;
   const actions = await act(args({ ...SET, approve: true }), f.amp, noShow);
   assertEquals(actions, [
-    `Set ${B1}'s schedule to 08:00-18:00 mon-fri Europe/London: before schedule unreadable; read back schedule unreadable`,
+    `Set ${B1}'s schedule to 08:00-18:00 mon-fri Europe/London: before 09:00-18:00 mon-fri Europe/London; read back 08:00-18:00 mon-fri Europe/London`,
   ]);
 });
 
 Deno.test("a clear without approve only reads the box and changes nothing", async () => {
   const f = fake();
-  f.boxes[0].schedule = SOME_SCHEDULE;
+  f.boxes[0].schedule = WEEKDAYS_9_TO_6;
   const preview = await act(
     args({ schedule: B1, scheduleClear: true }),
     f.amp,
@@ -424,7 +551,7 @@ Deno.test("a clear without approve only reads the box and changes nothing", asyn
   );
   assertEquals(f.calls, [["boxes", "show", B1]]);
   assertEquals(preview, [
-    `Would set ${B1}'s schedule to none (now schedule unreadable); nothing changed. Run again with approve: true to change it`,
+    `Would set ${B1}'s schedule to none (now 09:00-18:00 mon-fri Europe/London); nothing changed. Run again with approve: true to change it`,
   ]);
-  assertEquals(f.boxes[0].schedule, SOME_SCHEDULE);
+  assertEquals(f.boxes[0].schedule, WEEKDAYS_9_TO_6);
 });

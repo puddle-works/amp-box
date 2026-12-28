@@ -5,11 +5,12 @@
  *
  * @module
  */
-import { assertEquals } from "jsr:@std/assert@1.0.19";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { assertSpyCallArgs, stub } from "jsr:@std/testing@1.0.21/mock";
 import {
   behaviour,
   type GlobalArgs,
+  GlobalArgsSchema,
   model,
   ResultSchema,
   RunArgsSchema,
@@ -45,6 +46,24 @@ Deno.test("run arguments are exactly the specification inputs", () => {
     "scheduleTz",
     "stop",
   ]);
+});
+
+Deno.test("run arguments take the model's settings swamp passes with them, and refuse any other key", () => {
+  // swamp hands a method the settings with its inputs (#146 BL-69). Every
+  // setting is a run argument too, with the setting's own type, optional.
+  for (const key of Object.keys(GlobalArgsSchema.shape)) {
+    assert(key in RunArgsSchema.shape, key);
+  }
+  assertEquals(
+    RunArgsSchema.safeParse({ ...REQUIRED, ...SETTINGS }).success,
+    true,
+  );
+  // Strict: a mistyped input is refused, never dropped without a word.
+  for (const typo of ["aprove", "scheduleTZ", "runningonly"]) {
+    const r = RunArgsSchema.safeParse({ ...REQUIRED, [typo]: true });
+    assertEquals(r.success, false, typo);
+    assertStringIncludes(JSON.stringify(r.error?.issues), typo);
+  }
 });
 
 Deno.test("run arguments apply the specification defaults", () => {

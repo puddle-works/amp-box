@@ -3,6 +3,9 @@
 ## Status
 
 Accepted, 23 December 2026, on the coordinator's instruction with the samples.
+Partly replaced on 28 December 2026 by ADR 0006, which reads a schedule in the
+shape Amp's documentation gives and confirms a change by its read-back. The
+cost decision below still stands.
 
 ## Context
 
